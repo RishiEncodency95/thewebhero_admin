@@ -21,9 +21,9 @@ interface MediaItem {
   createdAt: string;
 }
 
-type Kind = 'all' | 'image' | 'application/pdf';
+type Kind = 'all' | 'image' | 'video' | 'application/pdf';
 
-const ACCEPT = 'image/jpeg,image/png,image/webp,image/svg+xml,image/gif,application/pdf';
+const ACCEPT = 'image/jpeg,image/png,image/webp,image/avif,image/svg+xml,image/gif,video/mp4,video/webm,application/pdf';
 
 const formatSize = (bytes: number) => (bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`);
 
@@ -140,7 +140,7 @@ export default function MediaLibraryPage() {
         <Segmented<Kind>
           value={kind}
           onChange={(v) => { setKind(v); setPage(1); }}
-          options={[{ value: 'all', label: 'All files' }, { value: 'image', label: 'Images' }, { value: 'application/pdf', label: 'PDFs' }]}
+          options={[{ value: 'all', label: 'All files' }, { value: 'image', label: 'Images' }, { value: 'video', label: 'Videos' }, { value: 'application/pdf', label: 'PDFs' }]}
         />
         <SearchBox value={searchInput} onChange={(v) => { setSearchInput(v); setPage(1); }} placeholder="Search file name…" />
       </div>
@@ -161,6 +161,8 @@ export default function MediaLibraryPage() {
                   {isImage ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={m.url} alt={m.originalName} loading="lazy" className="h-full w-full object-contain" />
+                  ) : m.mimeType.startsWith('video/') ? (
+                    <video src={m.url} muted preload="metadata" className="h-full w-full object-contain" />
                   ) : (
                     <div className="flex h-full items-center justify-center text-slate-400">
                       <FileText className="h-10 w-10" />
