@@ -102,7 +102,6 @@ export const USED_ON: Record<string, UsedOn[]> = {
   ],
   team: [
     { label: 'Team page', href: '/company/team' },
-    { label: 'Its own page: /company/team/{slug}' },
     { label: 'Company and About pages', href: '/company/about' },
   ],
   careers: [
@@ -149,7 +148,6 @@ export function publicPath(resource: string, doc: Doc): string | null {
     industries: '/industries/',
     portfolio: '/portfolio/',
     blog: '/blog/',
-    team: '/company/team/',
     careers: '/company/careers/',
   };
   if (resource === 'locations') return doc.type ? `/locations/${doc.type}/${slug}` : null;
