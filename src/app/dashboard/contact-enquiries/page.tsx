@@ -17,7 +17,7 @@ export default function ContactEnquiriesPage() {
           render: (l: Lead) => (
             <div className="min-w-0">
               <p className="font-semibold text-slate-800">{String(l.name)}</p>
-              <p className="truncate text-[12px] text-slate-500">{String(l.email)}</p>
+              <p className="truncate text-[12px] text-slate-500">{String(l.email ?? l.phone ?? '')}</p>
             </div>
           ),
         },
