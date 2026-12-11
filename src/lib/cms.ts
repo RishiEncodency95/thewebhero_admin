@@ -226,10 +226,10 @@ export function setIn(obj: unknown, path: (string | number)[], value: unknown): 
 
 /** Fields the API owns and that must not be sent back on save. */
 const SERVER_FIELDS = ['_id', 'id', 'createdAt', 'updatedAt', 'key'];
-export function toPayload(doc: Doc): Doc {
-  const out = { ...doc };
-  for (const k of SERVER_FIELDS) delete out[k];
-  return out;
+export function toPayload(doc: Doc, previous?: Doc | null): Doc {
+  return Object.fromEntries(Object.entries(doc).filter(([key, value]) =>
+    !SERVER_FIELDS.includes(key) && (!previous || JSON.stringify(value) !== JSON.stringify(previous[key])),
+  ));
 }
 
 // ── SEO scoring (shared by the editor and the SEO Center) ─────────────────

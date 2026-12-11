@@ -1,84 +1,85 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
-import { Doc, FieldDef, isUnsaved, isWideField, withAutoSlug } from '@/lib/cms';
+import { useEffect, useId, useMemo } from 'react';
+import { cardClass } from '@/components/admin/kit';
+import { type Doc, type FieldDef, isUnsaved, isWideField, withAutoSlug } from '@/lib/cms';
 import { FieldInput } from './FieldInput';
 
 interface ContentFormProps {
   resource: string;
   fields: FieldDef[];
   value: Doc;
-  onChange: (value: Doc) => void;
+  onChange: (update: (current: Doc) => Doc) => void;
   errors: Record<string, string>;
-  /** Groups to leave out (the editor shows "Publish" in its sidebar). */
-  hideGroups?: string[];
-  /** Tab to open first, e.g. "SEO" when coming from the SEO Center. */
   initialGroup?: string;
+  disabled?: boolean;
 }
 
-// Preferred tab order; any other group names follow in definition order.
 const GROUP_ORDER = [
   'Basics', 'General', 'Brand', 'Hero', 'Stats', 'About', 'Content', 'Details', 'Related',
-  // Home page sections, in the order they appear on the page
   'Services', 'Featured service', 'Solutions', 'Industries', 'Technologies & Projects',
   'Values & culture', 'Process', 'Why us & Testimonials', 'Blog & FAQ', 'Call to action',
-  'Contact', 'SEO defaults', 'Analytics', 'Notifications', 'SEO',
+  'Contact', 'SEO defaults', 'Analytics', 'Notifications', 'SEO', 'Publish',
 ];
+const groupRank = (group: string) => {
+  const rank = GROUP_ORDER.indexOf(group);
+  return rank === -1 ? GROUP_ORDER.length : rank;
+};
 
-/** Tabbed form for a CMS content type. Fields are grouped by their `group`. */
-export function ContentForm({ resource, fields, value, onChange, errors, hideGroups = [], initialGroup }: ContentFormProps) {
+export function ContentForm({ resource, fields, value, onChange, errors, initialGroup, disabled }: ContentFormProps) {
+  const id = useId();
   const groups = useMemo(() => {
     const map = new Map<string, FieldDef[]>();
-    for (const f of fields) {
-      const g = f.group ?? 'General';
-      if (hideGroups.includes(g)) continue;
-      map.set(g, [...(map.get(g) ?? []), f]);
+    for (const field of fields) {
+      const group = field.group ?? 'General';
+      if (!map.has(group)) map.set(group, []);
+      map.get(group)?.push(field);
     }
-    return [...map.entries()].sort(([a], [b]) => {
-      const ia = GROUP_ORDER.indexOf(a);
-      const ib = GROUP_ORDER.indexOf(b);
-      return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
-    });
-  }, [fields, hideGroups]);
+    return [...map.entries()].sort(([a], [b]) => groupRank(a) - groupRank(b));
+  }, [fields]);
 
-  const [active, setActive] = useState(groups.find(([g]) => g === initialGroup)?.[0] ?? groups[0]?.[0] ?? '');
-  const current = groups.find(([g]) => g === active) ?? groups[0];
-  const groupHasError = (g: string) => groups.find(([n]) => n === g)?.[1].some((f) => errors[f.key]);
+  const linkId = (index: number) => `${id}-group-${index}`;
+  const invalidFields = new Set(Object.keys(errors).map((path) => path.split('.')[0]));
+  const errorGroup = groups.findIndex(([, items]) => items.some((field) => invalidFields.has(field.key)));
+  const initial = groups.findIndex(([group]) => group === initialGroup);
+  const initialTarget = initial >= 0 ? linkId(initial) : null;
+  const errorTarget = errorGroup >= 0 ? linkId(errorGroup) : null;
+
+  useEffect(() => {
+    if (initialTarget) document.getElementById(initialTarget)?.scrollIntoView({ block: 'start' });
+  }, [initialTarget]);
+
+  useEffect(() => {
+    if (errorTarget) document.getElementById(errorTarget)?.scrollIntoView({ block: 'start' });
+  }, [errorTarget, errors]);
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-slate-200/70 bg-white shadow-[0_1px_2px_rgba(16,24,40,0.04),0_2px_8px_-2px_rgba(16,24,40,0.06)]">
+    <div className="min-w-0 space-y-4">
+      {errors._form && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800">{errors._form}</p>}
       {groups.length > 1 && (
-        <div className="flex gap-1 overflow-x-auto border-b border-slate-100 bg-slate-50/70 px-3 pt-3">
-          {groups.map(([g]) => (
-            <button
-              key={g}
-              type="button"
-              onClick={() => setActive(g)}
-              className={`relative whitespace-nowrap rounded-t-xl px-4 py-2.5 text-[13.5px] font-semibold transition-colors ${
-                g === current?.[0] ? 'bg-white text-violet-700 shadow-[0_-1px_0_0_rgb(226_232_240),1px_0_0_0_rgb(226_232_240),-1px_0_0_0_rgb(226_232_240)]' : 'text-slate-500 hover:text-slate-800'
-              }`}
-            >
-              {g}
-              {groupHasError(g) && <span className="absolute right-1.5 top-2 h-2 w-2 rounded-full bg-red-500" aria-label="has errors" />}
-            </button>
+        <nav aria-label="Form sections" className={`${cardClass} flex flex-wrap gap-1.5 p-2.5`}>
+          {groups.map(([group, items], index) => (
+            <a key={group} href={`#${linkId(index)}`} className={`rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors ${
+              items.some((field) => invalidFields.has(field.key)) ? 'bg-red-50 text-red-800 hover:bg-red-100' : 'bg-violet-50 text-violet-800 hover:bg-violet-100'
+            }`}>
+              {group}{items.some((field) => invalidFields.has(field.key)) && <span className="sr-only"> has errors</span>}
+            </a>
           ))}
-        </div>
+        </nav>
       )}
-
-      <div className="grid grid-cols-1 gap-x-5 gap-y-4 p-5 md:grid-cols-2">
-        {current?.[1].map((field) => (
-          <div key={field.key} className={isWideField(field) ? 'md:col-span-2' : ''}>
-            <FieldInput
-              field={field}
-              value={value[field.key]}
-              error={errors[field.key]}
-              doc={value}
-              resource={resource}
-              onChange={(v) => onChange(withAutoSlug(value, fields, field.key, v, isUnsaved(value)))}
-            />
-          </div>
-        ))}
-      </div>
+      {groups.map(([group, items], index) => (
+        <section key={group} id={linkId(index)} aria-labelledby={`${linkId(index)}-title`} className={cardClass}>
+          <h2 id={`${linkId(index)}-title`} className="rounded-t-2xl border-b border-slate-100 bg-slate-50/70 px-4 py-3.5 text-base font-semibold text-slate-900 sm:px-5">{group}</h2>
+          <fieldset disabled={disabled} className="grid min-w-0 grid-cols-1 gap-x-6 gap-y-5 p-4 sm:p-5 lg:grid-cols-2">
+            {items.map((field) => (
+              <div key={field.key} className={isWideField(field) ? 'min-w-0 lg:col-span-2' : 'min-w-0'}>
+                <FieldInput field={field} path={field.key} errors={errors} disabled={disabled} value={value[field.key]} doc={value} resource={resource}
+                  onChange={(next) => { if (!disabled) onChange((current) => withAutoSlug(current, fields, field.key, next, isUnsaved(current))); }} />
+              </div>
+            ))}
+          </fieldset>
+        </section>
+      ))}
     </div>
   );
 }

@@ -6,16 +6,15 @@ import { toast } from 'sonner';
 import { ArrowLeft, ExternalLink, Loader2, Save, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/admin/PageHeader';
+import { ActivityLink } from '@/components/admin/ActivityLink';
 import { ConfirmDialog } from '@/components/admin/ConfirmDialog';
+import { useSidebar } from '@/components/ui/sidebar';
 import { api, ApiRequestError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { Doc, emptyRecord, publicPath, SITE_URL, toPayload, lowerLabel } from '@/lib/cms';
 import { ContentForm } from './ContentForm';
-import { FieldInput } from './FieldInput';
 import { useContentType } from './useContentType';
 import { UsedOn } from './UsedOn';
-
-const PUBLISH_GROUP = 'Publish';
 
 const formatDate = (v: unknown) =>
   v ? new Date(String(v)).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
@@ -35,6 +34,7 @@ export function ContentEditorScreen({ resource, id, initialTab }: { resource: st
   const isNew = id === 'new';
   const router = useRouter();
   const { can } = useAuth();
+  const { open: sidebarOpen } = useSidebar();
   const { def, error: defError } = useContentType(resource);
 
   const [saved, setSaved] = useState<Doc | null>(null);
@@ -75,7 +75,7 @@ export function ContentEditorScreen({ resource, id, initialTab }: { resource: st
     try {
       const result = await api<Doc>(isNew ? `/${resource}` : `/${resource}/${id}`, {
         method: isNew ? 'POST' : 'PUT',
-        body: toPayload(doc),
+        body: toPayload(doc, isNew ? null : saved),
       });
       toast.success(isNew ? `${def.label} created` : 'Changes saved', {
         description: result.status === 'published' ? 'The website updates within a few seconds.' : 'Saved as a draft — not visible on the website.',
@@ -95,7 +95,7 @@ export function ContentEditorScreen({ resource, id, initialTab }: { resource: st
     } finally {
       setSaving(false);
     }
-  }, [doc, def, saving, canSave, isNew, resource, id, router]);
+  }, [doc, saved, def, saving, canSave, isNew, resource, id, router]);
 
   // Cmd/Ctrl + S saves.
   useEffect(() => {
@@ -128,7 +128,6 @@ export function ContentEditorScreen({ resource, id, initialTab }: { resource: st
 
   const listHref = `/dashboard/content/${resource}`;
   const title = String(doc[def.titleField] || '') || (isNew ? `New ${lowerLabel(def.label)}` : 'Untitled');
-  const publishFields = def.fields.filter((f) => f.group === PUBLISH_GROUP);
   const path = publicPath(resource, saved ?? doc);
   const livePublished = !isNew && saved?.status === 'published';
 
@@ -142,6 +141,7 @@ export function ContentEditorScreen({ resource, id, initialTab }: { resource: st
             <Button variant="outline" className="h-10 rounded-xl px-4" onClick={() => router.push(listHref)}>
               <ArrowLeft className="mr-1.5 h-4 w-4" /> Back
             </Button>
+            {!isNew && <ActivityLink resource={resource} record={id} />}
             {path && livePublished && (
               <a href={`${SITE_URL}${path}`} target="_blank" rel="noopener noreferrer">
                 <Button variant="outline" className="h-10 rounded-xl px-4">
@@ -154,28 +154,9 @@ export function ContentEditorScreen({ resource, id, initialTab }: { resource: st
       />
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
-        <ContentForm resource={resource} fields={def.fields} value={doc} onChange={setDoc} errors={errors} hideGroups={[PUBLISH_GROUP]} initialGroup={initialTab} />
+        <ContentForm resource={resource} fields={def.fields} value={doc} onChange={(update) => setDoc((current) => current && update(current))} errors={errors} initialGroup={initialTab} disabled={!canSave || saving || deleting} />
 
         <aside className="space-y-4 xl:sticky xl:top-20 xl:self-start">
-          {publishFields.length > 0 && (
-            <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
-              <h2 className="mb-4 text-[13px] font-semibold uppercase tracking-wider text-slate-500">Publish</h2>
-              <div className="space-y-4">
-                {publishFields.map((field) => (
-                  <FieldInput
-                    key={field.key}
-                    field={field}
-                    value={doc[field.key]}
-                    error={errors[field.key]}
-                    doc={doc}
-                    resource={resource}
-                    onChange={(v) => setDoc({ ...doc, [field.key]: v })}
-                  />
-                ))}
-              </div>
-            </section>
-          )}
-
           <section className="rounded-2xl border border-slate-200/80 bg-white p-5 text-[13px] shadow-sm">
             <h2 className="mb-3 text-[13px] font-semibold uppercase tracking-wider text-slate-500">Details</h2>
             <dl className="space-y-2.5">
@@ -221,7 +202,7 @@ export function ContentEditorScreen({ resource, id, initialTab }: { resource: st
       </div>
 
       {canSave && (
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur md:left-[var(--sidebar-width,16rem)]">
+        <div className={`fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur ${sidebarOpen ? 'md:left-(--sidebar-width)' : ''}`}>
           <div className="flex h-16 items-center justify-between gap-3 px-6">
             <span className="flex items-center gap-2 text-[13px] text-slate-500">
               <span className={`h-2 w-2 rounded-full ${dirty ? 'bg-amber-500' : 'bg-emerald-500'}`} />

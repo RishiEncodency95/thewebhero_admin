@@ -7,9 +7,9 @@ import React, { useEffect, useState } from 'react';
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Inbox, Loader2, Search } from 'lucide-react';
 import { api, ApiRequestError, Paginated } from '@/lib/api';
 
-export const cardClass = 'rounded-2xl border border-slate-200/70 bg-white shadow-[0_1px_2px_rgba(16,24,40,0.04),0_2px_8px_-2px_rgba(16,24,40,0.06)]';
-export const thClass = 'h-11 px-4 text-[11px] font-semibold uppercase tracking-wider text-slate-500 first:pl-5 last:pr-5';
-export const tdClass = 'px-4 first:pl-5 last:pr-5';
+export const cardClass = 'rounded-2xl border border-slate-200 bg-white shadow-[0_1px_2px_rgba(16,24,40,0.04)]';
+export const thClass = 'h-11 px-4 text-xs font-semibold text-slate-600 first:pl-5 last:pr-5';
+export const tdClass = 'px-4 py-2.5 first:pl-5 last:pr-5';
 export const rowClass = 'h-[52px] border-t border-slate-100 transition-colors hover:bg-violet-50/30';
 export const iconButtonClass = 'flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 disabled:opacity-40';
 
@@ -38,7 +38,7 @@ export function SearchBox({ value, onChange, placeholder }: { value: string; onC
   return (
     <div className="flex h-10 w-full items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 focus-within:border-violet-400 sm:w-80">
       <Search className="h-4 w-4 text-slate-400" />
-      <input value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className="w-full bg-transparent text-sm outline-none placeholder:text-slate-400" />
+      <input aria-label={placeholder} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className="w-full bg-transparent text-sm outline-none placeholder:text-slate-500" />
     </div>
   );
 }
@@ -79,39 +79,47 @@ function pageWindow(page: number, total: number): (number | null)[] {
 }
 
 const pageButton =
-  'flex h-9 min-w-9 items-center justify-center rounded-lg border px-2.5 text-[13px] font-semibold transition-colors disabled:pointer-events-none disabled:opacity-40';
+  'flex h-8 min-w-8 items-center justify-center rounded-lg border px-1.5 text-[13px] font-semibold transition-colors disabled:pointer-events-none disabled:opacity-40';
 
 /** "Showing 1–10 of 73" plus first/prev/numbers/next/last. Renders nothing when there are no rows. */
-export function Pagination({ meta, onPage, noun = 'results', className = '' }: { meta: Paginated<unknown>['meta']; onPage: (page: number) => void; noun?: string; className?: string }) {
+export function Pagination({ meta, onPage, noun = 'results', className = '', compactOnMobile = false }: {
+  meta: Paginated<unknown>['meta'];
+  onPage: (page: number) => void;
+  noun?: string;
+  className?: string;
+  compactOnMobile?: boolean;
+}) {
   if (!meta.total) return null;
   const { page, totalPages, total, limit } = meta;
-  const from = (page - 1) * limit + 1;
   const to = Math.min(page * limit, total);
+  const from = (page - 1) * limit + 1;
   const go = (p: number) => onPage(Math.min(Math.max(1, p), totalPages));
   const idle = 'border-slate-200 bg-white text-slate-600 hover:border-violet-300 hover:text-violet-700';
+  const desktopOnly = compactOnMobile ? 'max-sm:hidden' : '';
 
   return (
-    <div className={`mt-3 flex flex-col items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white px-4 py-2.5 shadow-sm sm:flex-row ${className}`}>
+    <div className={`flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 px-4 py-2.5 max-sm:justify-center ${className}`}>
       <p className="text-[13px] text-slate-500">
-        Showing <span className="font-semibold text-slate-800">{from}–{to}</span> of <span className="font-semibold text-slate-800">{total}</span> {noun}
+        Showing <span className="font-semibold text-slate-800">{from <= to ? `${from}–${to}` : '0'}</span> of <span className="font-semibold text-slate-800">{total}</span> {noun}
       </p>
-      {totalPages > 1 && (
-        <nav aria-label="Pagination" className="flex items-center gap-1.5">
-          <button type="button" aria-label="First page" className={`${pageButton} ${idle}`} disabled={page <= 1} onClick={() => go(1)}>
+      {(totalPages > 1 || page > totalPages) && (
+        <nav aria-label="Pagination" className="flex flex-wrap items-center justify-center gap-1">
+          <button type="button" aria-label="First page" className={`${pageButton} ${idle} ${desktopOnly}`} disabled={page <= 1} onClick={() => go(1)}>
             <ChevronsLeft className="h-4 w-4" />
           </button>
           <button type="button" aria-label="Previous page" className={`${pageButton} ${idle}`} disabled={page <= 1} onClick={() => go(page - 1)}>
             <ChevronLeft className="h-4 w-4" />
           </button>
+          {compactOnMobile && <span className="px-1 text-xs font-medium text-slate-700 sm:hidden"><span className="sr-only">Page </span>{page} of {totalPages}</span>}
           {pageWindow(page, totalPages).map((p, i) =>
             p === null ? (
-              <span key={`gap-${i}`} className="px-1 text-slate-400">…</span>
+              <span key={`gap-${i}`} className={`px-1 text-slate-400 ${desktopOnly}`}>…</span>
             ) : (
               <button
                 key={p}
                 type="button"
                 aria-current={p === page ? 'page' : undefined}
-                className={`${pageButton} ${p === page ? 'border-violet-600 bg-violet-600 text-white shadow-sm shadow-violet-200' : idle}`}
+                className={`${pageButton} ${p === page ? 'border-violet-600 bg-violet-600 text-white shadow-sm shadow-violet-200' : idle} ${desktopOnly}`}
                 onClick={() => go(p)}
               >
                 {p}
@@ -121,7 +129,7 @@ export function Pagination({ meta, onPage, noun = 'results', className = '' }: {
           <button type="button" aria-label="Next page" className={`${pageButton} ${idle}`} disabled={page >= totalPages} onClick={() => go(page + 1)}>
             <ChevronRight className="h-4 w-4" />
           </button>
-          <button type="button" aria-label="Last page" className={`${pageButton} ${idle}`} disabled={page >= totalPages} onClick={() => go(totalPages)}>
+          <button type="button" aria-label="Last page" className={`${pageButton} ${idle} ${desktopOnly}`} disabled={page >= totalPages} onClick={() => go(totalPages)}>
             <ChevronsRight className="h-4 w-4" />
           </button>
         </nav>

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 import { toast } from 'sonner';
 import { AlertTriangle, CheckCircle2, Globe, Loader2, Sparkles, XCircle } from 'lucide-react';
 import { Input } from '@/components/ui/input';
@@ -38,11 +38,22 @@ function Counter({ value, ideal }: { value: string; ideal: [number, number] }) {
  * Full on-page SEO editor: Google preview, social preview, score with checks,
  * meta tags, focus keyword, canonical, robots and custom JSON-LD, plus AI suggestions.
  */
-export function SeoPanel({ value, onChange, doc, resource, error }: FieldProps) {
+export function SeoPanel({ field, value, onChange, doc, resource, error, errors, path: fieldPath = field.key }: FieldProps) {
   const seo = (value as SeoValue) ?? {};
   const set = (patch: Partial<SeoValue>) => onChange({ ...seo, ...patch });
   const [generating, setGenerating] = useState(false);
-  const [jsonError, setJsonError] = useState<string | null>(null);
+  const [keywordDraft, setKeywordDraft] = useState<string | null>(null);
+  const id = useId();
+  const validationErrors = Object.entries(errors ?? {}).filter(([path]) => path.startsWith(`${fieldPath}.`));
+  const structuredData = seo.structuredData ?? '';
+  let jsonError = errors?.[`${fieldPath}.structuredData`];
+  if (structuredData.trim()) {
+    try {
+      JSON.parse(structuredData);
+    } catch {
+      jsonError = 'Enter valid JSON.';
+    }
+  }
 
   const fb = fallbacks(doc);
   const path = publicPath(resource, doc) ?? '/';
@@ -80,6 +91,15 @@ export function SeoPanel({ value, onChange, doc, resource, error }: FieldProps) 
   return (
     <div className="space-y-5">
       {error && <p className="rounded-xl bg-red-50 px-4 py-2 text-[13px] font-medium text-red-700">{error}</p>}
+      {validationErrors.length > 0 && (
+        <ul className="space-y-1 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800">
+          {validationErrors.map(([path, message]) => {
+            const key = path.slice(fieldPath.length + 1).split('.')[0];
+            const label = field.of?.find((child) => child.key === key)?.label ?? key;
+            return <li key={path}><span className="font-medium">{label}</span> · {message}</li>;
+          })}
+        </ul>
+      )}
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-5">
         {/* Previews */}
@@ -155,38 +175,44 @@ export function SeoPanel({ value, onChange, doc, resource, error }: FieldProps) 
         <p className="text-[12px] font-semibold uppercase tracking-wider text-slate-500">Search engine</p>
         <div className="space-y-1.5">
           <div className="flex items-baseline justify-between">
-            <label className="text-[13px] font-semibold text-slate-700">Meta title</label>
+            <label htmlFor={`${id}-title`} className="text-[13px] font-semibold text-slate-700">Meta title</label>
             <Counter value={seo.title ?? ''} ideal={[50, 60]} />
           </div>
-          <Input value={seo.title ?? ''} placeholder={fb.title ? `${fb.title} | TheWebHero` : ''} onChange={(e) => set({ title: e.target.value })} className="h-10 rounded-xl" />
+          <Input id={`${id}-title`} value={seo.title ?? ''} placeholder={fb.title ? `${fb.title} | TheWebHero` : ''} onChange={(e) => set({ title: e.target.value })} className="h-10 rounded-xl" />
           <p className="text-[12px] text-slate-500">Leave empty to use the page title. Used exactly as written.</p>
         </div>
         <div className="space-y-1.5">
           <div className="flex items-baseline justify-between">
-            <label className="text-[13px] font-semibold text-slate-700">Meta description</label>
+            <label htmlFor={`${id}-description`} className="text-[13px] font-semibold text-slate-700">Meta description</label>
             <Counter value={seo.description ?? ''} ideal={[140, 160]} />
           </div>
-          <Textarea rows={3} value={seo.description ?? ''} placeholder={fb.summary} onChange={(e) => set({ description: e.target.value })} className="rounded-xl" />
+          <Textarea id={`${id}-description`} rows={3} value={seo.description ?? ''} placeholder={fb.summary} onChange={(e) => set({ description: e.target.value })} className="rounded-xl" />
         </div>
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
           <div className="space-y-1.5">
-            <label className="text-[13px] font-semibold text-slate-700">Focus keyword</label>
-            <Input value={seo.focusKeyword ?? ''} placeholder="e.g. web development company in india" onChange={(e) => set({ focusKeyword: e.target.value })} className="h-10 rounded-xl" />
+            <label htmlFor={`${id}-focus`} className="text-[13px] font-semibold text-slate-700">Focus keyword</label>
+            <Input id={`${id}-focus`} value={seo.focusKeyword ?? ''} placeholder="e.g. web development company in india" onChange={(e) => set({ focusKeyword: e.target.value })} className="h-10 rounded-xl" />
             <p className="text-[12px] text-slate-500">The main search phrase this page should rank for.</p>
           </div>
           <div className="space-y-1.5">
-            <label className="text-[13px] font-semibold text-slate-700">Keywords</label>
+            <label htmlFor={`${id}-keywords`} className="text-[13px] font-semibold text-slate-700">Keywords</label>
             <Input
-              value={(seo.keywords ?? []).join(', ')}
+              id={`${id}-keywords`}
+              value={keywordDraft ?? (seo.keywords ?? []).join(', ')}
               placeholder="comma, separated, keywords"
-              onChange={(e) => set({ keywords: e.target.value.split(',').map((k) => k.trim()).filter(Boolean).slice(0, 20) })}
+              onChange={(e) => {
+                const text = e.target.value;
+                setKeywordDraft(text);
+                set({ keywords: text.split(',').map((k) => k.trim()).filter(Boolean) });
+              }}
+              onBlur={() => setKeywordDraft(null)}
               className="h-10 rounded-xl"
             />
           </div>
         </div>
         <div className="space-y-1.5">
-          <label className="text-[13px] font-semibold text-slate-700">Canonical URL</label>
-          <Input value={seo.canonical ?? ''} placeholder={url} onChange={(e) => set({ canonical: e.target.value })} className="h-10 rounded-xl font-mono text-[13px]" />
+          <label htmlFor={`${id}-canonical`} className="text-[13px] font-semibold text-slate-700">Canonical URL</label>
+          <Input id={`${id}-canonical`} value={seo.canonical ?? ''} placeholder={url} onChange={(e) => set({ canonical: e.target.value })} className="h-10 rounded-xl font-mono text-[13px]" />
           <p className="text-[12px] text-slate-500">Only set this if the same content lives at another URL.</p>
         </div>
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
@@ -211,19 +237,19 @@ export function SeoPanel({ value, onChange, doc, resource, error }: FieldProps) 
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
           <div className="space-y-1.5">
             <div className="flex items-baseline justify-between">
-              <label className="text-[13px] font-semibold text-slate-700">Share title</label>
+              <label htmlFor={`${id}-share-title`} className="text-[13px] font-semibold text-slate-700">Share title</label>
               <Counter value={seo.ogTitle ?? ''} ideal={[40, 70]} />
             </div>
-            <Input value={seo.ogTitle ?? ''} placeholder={shownTitle} onChange={(e) => set({ ogTitle: e.target.value })} className="h-10 rounded-xl" />
+            <Input id={`${id}-share-title`} value={seo.ogTitle ?? ''} placeholder={shownTitle} onChange={(e) => set({ ogTitle: e.target.value })} className="h-10 rounded-xl" />
           </div>
           <div className="space-y-1.5">
-            <label className="text-[13px] font-semibold text-slate-700">Image alt text</label>
-            <Input value={seo.ogImageAlt ?? ''} onChange={(e) => set({ ogImageAlt: e.target.value })} className="h-10 rounded-xl" />
+            <label htmlFor={`${id}-image-alt`} className="text-[13px] font-semibold text-slate-700">Image alt text</label>
+            <Input id={`${id}-image-alt`} value={seo.ogImageAlt ?? ''} onChange={(e) => set({ ogImageAlt: e.target.value })} className="h-10 rounded-xl" />
           </div>
         </div>
         <div className="space-y-1.5">
-          <label className="text-[13px] font-semibold text-slate-700">Share description</label>
-          <Textarea rows={2} value={seo.ogDescription ?? ''} placeholder={shownDescription} onChange={(e) => set({ ogDescription: e.target.value })} className="rounded-xl" />
+          <label htmlFor={`${id}-share-description`} className="text-[13px] font-semibold text-slate-700">Share description</label>
+          <Textarea id={`${id}-share-description`} rows={2} value={seo.ogDescription ?? ''} placeholder={shownDescription} onChange={(e) => set({ ogDescription: e.target.value })} className="rounded-xl" />
         </div>
         <ImageInput
           field={{ key: 'ogImage', type: 'image', label: 'Share image', help: '1200 × 630 px. Leave empty to use the site default.' }}
@@ -235,21 +261,14 @@ export function SeoPanel({ value, onChange, doc, resource, error }: FieldProps) 
 
       {/* Schema */}
       <div className={card}>
-        <FieldShell field={{ key: 'structuredData', type: 'textarea', label: 'Custom JSON-LD schema', help: 'Optional. Breadcrumb, Organization and page schema are added automatically — use this only for extra schema.org markup.' }} error={jsonError ?? undefined}>
+        <FieldShell field={{ key: 'structuredData', type: 'textarea', label: 'Custom JSON-LD schema', help: 'Optional. Breadcrumb, Organization and page schema are added automatically — use this only for extra schema.org markup.' }} error={jsonError}>
           <Textarea
             rows={7}
-            value={seo.structuredData ?? ''}
+            aria-label="Custom JSON-LD schema"
+            aria-invalid={!!jsonError}
+            value={structuredData}
             placeholder='{"@context": "https://schema.org", "@type": "..."}'
-            onChange={(e) => {
-              const v = e.target.value;
-              set({ structuredData: v });
-              try {
-                if (v.trim()) JSON.parse(v);
-                setJsonError(null);
-              } catch {
-                setJsonError('This is not valid JSON yet.');
-              }
-            }}
+            onChange={(e) => set({ structuredData: e.target.value })}
             className="rounded-xl font-mono text-[12.5px]"
           />
         </FieldShell>

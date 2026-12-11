@@ -115,7 +115,7 @@ export const navItems: { group: string; items: NavItem[] }[] = [
       { title: 'Users', url: '/dashboard/users', icon: UserCog, resource: 'users' },
       { title: 'Roles & Permissions', url: '/dashboard/permissions', icon: ShieldCheck, resource: 'roles' },
       { title: 'Notifications', url: '/dashboard/notifications', icon: Bell },
-      { title: 'Audit Log', url: '/dashboard/audit-logs', icon: FileKey, resource: 'audit-logs' },
+      { title: 'Activity Log', url: '/dashboard/audit-logs', icon: FileKey, resource: 'audit-logs' },
     ],
   },
 ];

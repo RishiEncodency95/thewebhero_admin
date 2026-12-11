@@ -15,7 +15,7 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
         <AdminSidebar />
 
         <div className="min-w-0 flex-1">
-          <main className="mx-auto w-full max-w-[1600px] px-4 pt-2.5 pb-6 sm:px-6 sm:pt-3 lg:px-8 lg:pb-8">
+          <main id="admin-main" className="mx-auto w-full max-w-[1600px] px-4 pt-4 pb-8 sm:px-6 sm:pt-6 lg:px-8">
             {children}
           </main>
         </div>

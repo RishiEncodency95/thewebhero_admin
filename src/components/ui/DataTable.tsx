@@ -21,6 +21,7 @@ export interface DataTableProps<T> {
   columns: Column<T>[];
   emptyMessage?: string;
   onRowClick?: (item: T) => void;
+  footer?: React.ReactNode;
   // Opt-in client-side pagination — slices the already-fetched `data` array.
   // Omit for existing callers to keep today's "render everything" behavior.
   pageSize?: number;
@@ -54,6 +55,7 @@ export function DataTable<T extends object>({
   columns,
   emptyMessage = "No results found.",
   onRowClick,
+  footer,
   pageSize,
 }: DataTableProps<T>) {
   const [page, setPage] = useState(1);
@@ -111,7 +113,7 @@ export function DataTable<T extends object>({
           )}
         </TableBody>
       </Table>
-      {pageSize && data.length > 0 && (
+      {footer ?? (pageSize && data.length > 0 && (
         <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50/50 px-5 py-3 text-[12px] text-slate-500">
           <span>
             Showing {(currentPage - 1) * pageSize + 1}–{Math.min(currentPage * pageSize, data.length)} of {data.length}
@@ -126,7 +128,7 @@ export function DataTable<T extends object>({
             </Button>
           </div>
         </div>
-      )}
+      ))}
     </div>
   );
 }

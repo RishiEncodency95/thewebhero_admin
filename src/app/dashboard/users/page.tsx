@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { PageHeader } from '@/components/admin/PageHeader';
+import { ActivityLink } from '@/components/admin/ActivityLink';
 import { ConfirmDialog } from '@/components/admin/ConfirmDialog';
 import { PRIMARY_BUTTON_CLASS } from '@/components/admin/buttons';
 import {
@@ -83,6 +84,7 @@ function UserForm({ user, roles, onClose, onSaved, saving, setSaving }: UserDial
     name: user?.name ?? '',
     email: user?.email ?? '',
     password: '',
+    avatar: user?.avatar ?? '',
     role: user?.role?._id ?? roles.find((r) => r.name === 'editor')?._id ?? roles[0]?._id ?? '',
     isActive: user?.isActive ?? true,
   }));
@@ -93,8 +95,9 @@ function UserForm({ user, roles, onClose, onSaved, saving, setSaving }: UserDial
     setSaving(true);
     setErrors({});
     try {
-      if (isNew) await api('/users', { method: 'POST', body: { name: form.name, email: form.email, password: form.password, role: form.role } });
-      else await api(`/users/${user._id}`, { method: 'PUT', body: { name: form.name, role: form.role, isActive: form.isActive } });
+      const fields = { name: form.name, role: form.role, isActive: form.isActive, avatar: form.avatar.trim() };
+      if (isNew) await api('/users', { method: 'POST', body: { ...fields, avatar: fields.avatar || undefined, email: form.email, password: form.password } });
+      else await api(`/users/${user._id}`, { method: 'PUT', body: fields });
       toast.success(isNew ? 'User created' : 'User updated');
       onSaved();
     } catch (err) {
@@ -105,10 +108,10 @@ function UserForm({ user, roles, onClose, onSaved, saving, setSaving }: UserDial
     }
   };
 
-  const field = (key: 'name' | 'email' | 'password', label: string, type = 'text', disabled = false, help?: string) => (
+  const field = (key: 'name' | 'email' | 'password' | 'avatar', label: string, type = 'text', disabled = false, help?: string) => (
     <label className="block">
-      <span className="mb-1.5 block text-[13px] font-semibold text-slate-700">{label}</span>
-      <Input type={type} value={form[key]} disabled={disabled} onChange={(e) => setForm({ ...form, [key]: e.target.value })} className="h-11 rounded-xl" required={!disabled} />
+      <span className="mb-1.5 block text-[13px] font-medium text-slate-700">{label}</span>
+      <Input type={type} value={form[key]} disabled={disabled} onChange={(e) => setForm({ ...form, [key]: e.target.value })} className="h-11 rounded-xl" required={!disabled && key !== 'avatar'} />
       {errors[key] ? <span className="mt-1 block text-[12px] text-red-600">{errors[key]}</span> : help && <span className="mt-1 block text-[12px] text-slate-400">{help}</span>}
     </label>
   );
@@ -124,6 +127,7 @@ function UserForm({ user, roles, onClose, onSaved, saving, setSaving }: UserDial
         {field('name', 'Full name')}
         {field('email', 'Email', 'email', !isNew, isNew ? undefined : 'Email cannot be changed.')}
         {isNew && field('password', 'Password', 'password', false, 'At least 8 characters.')}
+        {field('avatar', 'Avatar URL', 'url', false, 'Optional.')}
         <label className="block">
           <span className="mb-1.5 block text-[13px] font-semibold text-slate-700">Role</span>
           <select
@@ -139,15 +143,13 @@ function UserForm({ user, roles, onClose, onSaved, saving, setSaving }: UserDial
           </select>
           {errors.role && <span className="mt-1 block text-[12px] text-red-600">{errors.role}</span>}
         </label>
-        {!isNew && (
-          <label className="flex items-center gap-3 rounded-xl border border-slate-200 px-4 sm:col-span-2 h-14">
+          <label className="flex min-h-14 items-center gap-3 rounded-xl border border-slate-200 px-4 py-2 sm:col-span-2">
             <input type="checkbox" checked={form.isActive} onChange={(e) => setForm({ ...form, isActive: e.target.checked })} className="h-4 w-4 accent-violet-600" />
             <span>
-              <span className="block text-[14px] font-semibold text-slate-800">Account active</span>
+              <span className="block text-[14px] font-medium text-slate-800">Account active</span>
               <span className="block text-[12px] text-slate-500">Turn off to block sign-in without deleting the user.</span>
             </span>
           </label>
-        )}
       </div>
 
       <div className="mt-8 flex justify-end gap-3 border-t border-slate-100 pt-5">
@@ -224,7 +226,7 @@ export default function UsersPage() {
         <ErrorBlock message={error} />
       ) : !data ? (
         <LoadingBlock />
-      ) : data.items.length === 0 ? (
+      ) : data.meta.total === 0 ? (
         <EmptyState icon={UserCog} message={search ? 'No users match this search.' : 'No users yet.'} />
       ) : (
         <div className={`overflow-hidden ${cardClass}`}>
@@ -270,6 +272,7 @@ export default function UsersPage() {
                     <td className={`${tdClass} whitespace-nowrap text-slate-500`}>{u.lastLoginAt ? formatDateTime(u.lastLoginAt) : 'Never'}</td>
                     <td className={tdClass}>
                       <div className="flex justify-end gap-1">
+                        <ActivityLink resource="users" record={u._id} iconOnly />
                         {can('users', 'update') && (
                           <button type="button" title="Edit" className={iconButtonClass} onClick={() => setEditing(u)}>
                             <Pencil className="h-4 w-4" />
@@ -287,9 +290,9 @@ export default function UsersPage() {
               </tbody>
             </table>
           </div>
+          <Pagination meta={data.meta} onPage={setPage} noun="users" />
         </div>
       )}
-      {data && <Pagination meta={data.meta} onPage={setPage} noun="users" />}
 
       <UserDialog
         open={editing !== null}

@@ -276,9 +276,9 @@ export default function SeoCenterPage() {
               </tbody>
             </table>
           </div>
+          <Pagination meta={paged.meta} onPage={setPage} noun="pages" />
         </div>
       )}
-      {rows && <Pagination meta={paged.meta} onPage={setPage} noun="pages" />}
     </div>
   );
 }

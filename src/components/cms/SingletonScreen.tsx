@@ -4,7 +4,9 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { Loader2, Save } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useSidebar } from '@/components/ui/sidebar';
 import { PageHeader } from '@/components/admin/PageHeader';
+import { ActivityLink } from '@/components/admin/ActivityLink';
 import { api, ApiRequestError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { Doc, emptyRecord, toPayload } from '@/lib/cms';
@@ -16,15 +18,14 @@ interface SingletonScreenProps {
   resource: string;
   /** Show only these field groups (tabs); the rest of the document is kept as is. */
   groups?: string[];
-  /** Hide these field groups because another screen edits them. */
-  hideGroups?: string[];
   title?: string;
   description?: string;
 }
 
 /** Edit screen for a one-off document such as site settings or the home page. */
-export function SingletonScreen({ resource, groups, hideGroups = [], title, description }: SingletonScreenProps) {
+export function SingletonScreen({ resource, groups, title, description }: SingletonScreenProps) {
   const { can } = useAuth();
+  const { open: sidebarOpen } = useSidebar();
   const { def, error: defError } = useContentType(resource);
   const [saved, setSaved] = useState<Doc | null>(null);
   const [doc, setDoc] = useState<Doc | null>(null);
@@ -63,7 +64,7 @@ export function SingletonScreen({ resource, groups, hideGroups = [], title, desc
     setSaving(true);
     setErrors({});
     try {
-      const result = await api<Doc>(`/${resource}`, { method: 'PUT', body: toPayload(doc) });
+      const result = await api<Doc>(`/${resource}`, { method: 'PUT', body: toPayload(doc, saved) });
       const full = { ...emptyRecord(def.fields), ...result };
       setSaved(full);
       setDoc(full);
@@ -77,7 +78,7 @@ export function SingletonScreen({ resource, groups, hideGroups = [], title, desc
     } finally {
       setSaving(false);
     }
-  }, [doc, def, saving, canSave, resource]);
+  }, [doc, saved, def, saving, canSave, resource]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -94,18 +95,23 @@ export function SingletonScreen({ resource, groups, hideGroups = [], title, desc
   if (error) return <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-sm text-red-700">{error}</div>;
   if (!def || !doc) return <div className="flex h-72 items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-violet-600" /></div>;
 
-  const hidden = groups ? [...new Set(def.fields.map((f) => f.group ?? 'General'))].filter((g) => !groups.includes(g)) : hideGroups;
+  const fields = groups ? def.fields.filter((field) => groups.includes(field.group ?? 'General')) : def.fields;
 
   return (
     <div className="pb-24">
-      <PageHeader title={title ?? def.label} description={description ?? def.description} crumbs={[{ label: 'Site' }, { label: title ?? def.label }]} />
+      <PageHeader
+        title={title ?? def.label}
+        description={description ?? def.description}
+        crumbs={[{ label: 'Site' }, { label: title ?? def.label }]}
+        actions={<ActivityLink resource={resource} />}
+      />
       <div className="mb-4">
         <UsedOn resource={resource} />
       </div>
-      <ContentForm resource={resource} fields={def.fields} value={doc} onChange={setDoc} errors={errors} hideGroups={hidden} />
+      <ContentForm resource={resource} fields={fields} value={doc} onChange={(update) => setDoc((current) => current && update(current))} errors={errors} disabled={!canSave || saving} />
 
       {canSave && (
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur md:left-[var(--sidebar-width,16rem)]">
+        <div className={`fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur ${sidebarOpen ? 'md:left-(--sidebar-width)' : ''}`}>
           <div className="flex h-16 items-center justify-between gap-3 px-6">
             <span className="flex items-center gap-2 text-[13px] text-slate-500">
               <span className={`h-2 w-2 rounded-full ${dirty ? 'bg-amber-500' : 'bg-emerald-500'}`} />

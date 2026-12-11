@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { Download, Loader2, Mail, Trash2, UserCheck, UserMinus, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/admin/PageHeader';
+import { ActivityLink } from '@/components/admin/ActivityLink';
 import { ConfirmDialog } from '@/components/admin/ConfirmDialog';
 import {
   cardClass, EmptyState, ErrorBlock, errorMessage, formatDateTime, iconButtonClass, LoadingBlock, Pagination, rowClass, SearchBox, Segmented, StatTile, tdClass, thClass, useDebounced, usePaginated, PAGE_SIZE } from '@/components/admin/kit';
@@ -81,9 +82,12 @@ export default function NewsletterPage() {
         title="Newsletter"
         description="Email addresses collected by the subscribe form in the website footer."
         actions={
-          <Button variant="outline" className="h-10 rounded-xl px-4" onClick={exportCsv} disabled={exporting}>
-            {exporting ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Download className="mr-1.5 h-4 w-4" />} Export CSV
-          </Button>
+          <>
+            <ActivityLink resource="newsletter" />
+            <Button variant="outline" className="h-10 rounded-xl px-4" onClick={exportCsv} disabled={exporting}>
+              {exporting ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Download className="mr-1.5 h-4 w-4" />} Export CSV
+            </Button>
+          </>
         }
       />
 
@@ -106,7 +110,7 @@ export default function NewsletterPage() {
         <ErrorBlock message={error} />
       ) : !data ? (
         <LoadingBlock />
-      ) : data.items.length === 0 ? (
+      ) : data.meta.total === 0 ? (
         <EmptyState icon={Mail} message={search || filter !== 'all' ? 'No subscribers match these filters.' : 'No subscribers yet.'} />
       ) : (
         <div className={`overflow-hidden ${cardClass}`}>
@@ -147,9 +151,9 @@ export default function NewsletterPage() {
               </tbody>
             </table>
           </div>
+          <Pagination meta={data.meta} onPage={setPage} noun="subscribers" />
         </div>
       )}
-      {data && <Pagination meta={data.meta} onPage={setPage} noun="subscribers" />}
 
       <ConfirmDialog
         open={!!toDelete}

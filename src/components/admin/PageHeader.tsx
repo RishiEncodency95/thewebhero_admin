@@ -9,15 +9,16 @@ interface PageHeaderProps {
   crumbs?: { label: string; href?: string }[];
   /** Buttons on the right. */
   actions?: React.ReactNode;
+  compact?: boolean;
 }
 
 /** The single header style used at the top of every admin screen. */
-export function PageHeader({ title, description, crumbs, actions }: PageHeaderProps) {
+export function PageHeader({ title, description, crumbs, actions, compact = false }: PageHeaderProps) {
   return (
-    <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+    <header className={`flex justify-between ${compact ? 'items-end gap-2' : 'mb-5 flex-col gap-3 sm:flex-row sm:items-end'}`}>
       <div className="min-w-0">
         {crumbs && crumbs.length > 0 && (
-          <nav aria-label="Breadcrumb" className="mb-1.5 flex flex-wrap items-center gap-1 text-[12.5px] text-slate-500">
+          <nav aria-label="Breadcrumb" className={`flex flex-wrap items-center gap-1 text-slate-500 ${compact ? 'mb-0.5 text-xs' : 'mb-1.5 text-[12.5px]'}`}>
             {crumbs.map((c, i) => (
               <React.Fragment key={`${c.label}-${i}`}>
                 {i > 0 && <ChevronRight className="h-3.5 w-3.5 text-slate-300" />}
@@ -32,10 +33,10 @@ export function PageHeader({ title, description, crumbs, actions }: PageHeaderPr
             ))}
           </nav>
         )}
-        <h1 className="truncate text-[24px] font-extrabold tracking-[-0.02em] text-slate-900">{title}</h1>
-        {description && <p className="mt-1 max-w-3xl text-[14px] leading-relaxed text-slate-500">{description}</p>}
+        <h1 className={`leading-tight font-semibold tracking-tight wrap-break-word text-slate-950 ${compact ? 'text-xl sm:text-2xl' : 'text-2xl sm:text-3xl'}`}>{title}</h1>
+        {description && <p className={`max-w-3xl text-slate-600 ${compact ? 'mt-0.5 text-xs leading-snug sm:text-[13px]' : 'mt-1.5 text-sm leading-relaxed'}`}>{description}</p>}
       </div>
       {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
-    </div>
+    </header>
   );
 }

@@ -22,10 +22,12 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 import { Button } from '@/components/ui/button';
 import { StatCard } from '@/components/admin/StatCard';
 import { PageHeader } from '@/components/admin/PageHeader';
+import { ActivityLink } from '@/components/admin/ActivityLink';
 import { PAGE_SIZE, Pagination } from '@/components/admin/kit';
 import { PRIMARY_BUTTON_CLASS } from '@/components/admin/buttons';
 import { api, ApiRequestError, Paginated } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import styles from './LeadsPage.module.css';
 
 export const LEAD_STATUSES = ['new', 'in-progress', 'resolved', 'closed', 'spam'] as const;
 export type LeadStatus = (typeof LEAD_STATUSES)[number];
@@ -232,24 +234,25 @@ function LeadsPageInner({ resource, title, description, nameKey, headlineKey, co
   const whatsapp = phone.replace(/[^\d]/g, '');
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3">
       <PageHeader
         title={title}
         description={description}
         crumbs={[{ label: 'Leads' }, { label: title }]}
+        compact
         actions={
-          <Button variant="outline" className="h-10 rounded-xl px-4" onClick={load} disabled={loading}>
+          <Button variant="outline" className="h-8 rounded-lg px-2.5 text-xs" onClick={load} disabled={loading}>
             <RefreshCw className={`mr-1.5 h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
             Refresh
           </Button>
         }
       />
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+      <section aria-label="Lead totals" className={styles.statGrid}>
         {statCards.map((s) => (
           <StatCard key={s.title} {...s} />
         ))}
-      </div>
+      </section>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-1 rounded-xl border border-slate-200 bg-white p-1">
@@ -292,15 +295,13 @@ function LeadsPageInner({ resource, title, description, nameKey, headlineKey, co
           </button>
         </div>
       ) : (
-        <>
-          <DataTable<Lead>
-            data={data?.items ?? []}
-            columns={[...columns, statusColumn, dateColumn]}
-            onRowClick={openLead}
-            emptyMessage={loading ? 'Loading…' : search || status !== 'all' ? 'No leads match these filters.' : 'No leads yet.'}
-          />
-          {data && <Pagination meta={data.meta} onPage={setPage} noun="leads" />}
-        </>
+        <DataTable<Lead>
+          data={data?.items ?? []}
+          columns={[...columns, statusColumn, dateColumn]}
+          onRowClick={openLead}
+          emptyMessage={loading ? 'Loading…' : search || status !== 'all' ? 'No leads match these filters.' : 'No leads yet.'}
+          footer={data && <Pagination meta={data.meta} onPage={setPage} noun="leads" />}
+        />
       )}
 
       <Sheet open={!!selected} onOpenChange={(open) => !open && closeLead()}>
@@ -318,6 +319,7 @@ function LeadsPageInner({ resource, title, description, nameKey, headlineKey, co
                   Received {formatDate(selected.createdAt)}
                 </SheetDescription>
                 <div className="flex flex-wrap gap-2 pt-2">
+                  <ActivityLink resource={resource} record={selected._id} />
                   {email && (
                     <a href={`mailto:${email}`} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-[13px] font-medium text-slate-700 hover:bg-slate-50">
                       <Mail className="h-3.5 w-3.5" /> Email

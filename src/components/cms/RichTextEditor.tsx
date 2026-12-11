@@ -91,7 +91,7 @@ function Toolbar({ editor }: { editor: Editor }) {
   );
 }
 
-export function RichTextEditor({ value, onChange, placeholder = 'Start writingâ€¦' }: { value: string; onChange: (markdown: string) => void; placeholder?: string }) {
+export function RichTextEditor({ value, onChange, label, disabled, placeholder = 'Start writingâ€¦' }: { value: string; onChange: (markdown: string) => void; label: string; disabled?: boolean; placeholder?: string }) {
   const [mode, setMode] = useState<Mode>('visual');
 
   const editor = useEditor({
@@ -108,9 +108,13 @@ export function RichTextEditor({ value, onChange, placeholder = 'Start writingâ€
     ],
     content: value,
     contentType: 'markdown',
-    editorProps: { attributes: { class: 'twh-editor min-h-[420px] px-5 py-4 outline-none' } },
+    editorProps: { attributes: { class: 'twh-editor min-h-[420px] px-5 py-4 outline-none', role: 'textbox', 'aria-multiline': 'true', 'aria-label': label } },
     onUpdate: ({ editor: e }) => onChange(e.getMarkdown()),
   });
+
+  useEffect(() => {
+    editor?.setEditable(!disabled, false);
+  }, [editor, disabled]);
 
   // Keep the editor in sync when the value changes from outside (discard, AI fill, reload).
   useEffect(() => {
@@ -144,7 +148,7 @@ export function RichTextEditor({ value, onChange, placeholder = 'Start writingâ€
       {mode === 'visual' ? (
         <EditorContent editor={editor} />
       ) : (
-        <textarea value={value} onChange={(e) => onChange(e.target.value)} rows={22} className="block min-h-[420px] w-full resize-y p-4 font-mono text-[13px] leading-relaxed outline-none" />
+        <textarea aria-label={label} disabled={disabled} value={value} onChange={(e) => onChange(e.target.value)} rows={22} className="block min-h-[420px] w-full resize-y p-4 font-mono text-[13px] leading-relaxed outline-none" />
       )}
 
       <div className="flex justify-end border-t border-slate-100 bg-slate-50 px-3 py-1.5 text-[11.5px] text-slate-400">

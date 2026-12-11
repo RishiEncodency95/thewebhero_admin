@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { PageHeader } from '@/components/admin/PageHeader';
+import { ActivityLink } from '@/components/admin/ActivityLink';
 import { ConfirmDialog } from '@/components/admin/ConfirmDialog';
 import { PRIMARY_BUTTON_CLASS } from '@/components/admin/buttons';
 import { cardClass, ErrorBlock, errorMessage, LoadingBlock } from '@/components/admin/kit';
@@ -44,28 +45,29 @@ const label = (s: string) =>
     .replace('Seo', 'SEO')
     .replace('Faqs', 'FAQs');
 
-function NewRoleDialog({ open, onClose, onCreated }: { open: boolean; onClose: () => void; onCreated: (r: Role) => void }) {
+function RoleDialog({ open, role, onClose, onSaved }: { open: boolean; role?: Role; onClose: () => void; onSaved: (r: Role) => void }) {
   const [saving, setSaving] = useState(false);
   return (
     <Dialog open={open} onOpenChange={(o) => !o && !saving && onClose()}>
-      <DialogContent className="max-w-xl">{open && <NewRoleForm onClose={onClose} onCreated={onCreated} saving={saving} setSaving={setSaving} />}</DialogContent>
+      <DialogContent className="max-w-xl">{open && <RoleForm role={role} onClose={onClose} onSaved={onSaved} saving={saving} setSaving={setSaving} />}</DialogContent>
     </Dialog>
   );
 }
 
-function NewRoleForm({ onClose, onCreated, saving, setSaving }: { onClose: () => void; onCreated: (r: Role) => void; saving: boolean; setSaving: (v: boolean) => void }) {
-  const [name, setName] = useState('');
-  const [description, setDescription] = useState('');
+function RoleForm({ role, onClose, onSaved, saving, setSaving }: { role?: Role; onClose: () => void; onSaved: (r: Role) => void; saving: boolean; setSaving: (v: boolean) => void }) {
+  const [name, setName] = useState(role?.name ?? '');
+  const [description, setDescription] = useState(role?.description ?? '');
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
     try {
-      const role = await api<Role>('/roles', { method: 'POST', body: { name: name.trim().toLowerCase().replace(/\s+/g, '-'), description, permissions: [] } });
-      toast.success('Role created — now choose its permissions');
-      onCreated(role);
+      const body = { name: role?.isSystem ? undefined : name.trim().toLowerCase().replace(/\s+/g, '-'), description };
+      const saved = await api<Role>(role ? `/roles/${role._id}` : '/roles', { method: role ? 'PUT' : 'POST', body });
+      toast.success(role ? 'Role details saved' : 'Role created');
+      onSaved(saved);
     } catch (err) {
-      toast.error(errorMessage(err, 'Could not create role'));
+      toast.error(errorMessage(err, 'Could not save role'));
     } finally {
       setSaving(false);
     }
@@ -73,12 +75,12 @@ function NewRoleForm({ onClose, onCreated, saving, setSaving }: { onClose: () =>
 
   return (
     <form onSubmit={submit} className="p-2">
-      <DialogTitle className="text-[20px] font-semibold text-slate-900">New role</DialogTitle>
-      <DialogDescription className="mt-1 text-[14px] text-slate-500">For example “Content writer” or “Sales”.</DialogDescription>
+      <DialogTitle className="text-[20px] font-semibold text-slate-900">{role ? 'Edit role details' : 'New role'}</DialogTitle>
+      <DialogDescription className="mt-1 text-sm text-slate-500">{role ? 'Update the role name and description.' : 'For example “Content writer” or “Sales”.'}</DialogDescription>
       <div className="mt-6 space-y-5">
         <label className="block">
           <span className="mb-1.5 block text-[13px] font-semibold text-slate-700">Name</span>
-          <Input value={name} onChange={(e) => setName(e.target.value)} required minLength={2} maxLength={50} className="h-11 rounded-xl" />
+          <Input value={name} readOnly={role?.isSystem} onChange={(e) => setName(e.target.value)} required minLength={2} maxLength={50} className="h-11 rounded-xl" />
         </label>
         <label className="block">
           <span className="mb-1.5 block text-[13px] font-semibold text-slate-700">Description</span>
@@ -90,7 +92,7 @@ function NewRoleForm({ onClose, onCreated, saving, setSaving }: { onClose: () =>
           Cancel
         </Button>
         <Button type="submit" className={`h-10 rounded-xl px-5 ${PRIMARY_BUTTON_CLASS}`} disabled={saving}>
-          {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Create role
+          {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} {role ? 'Save details' : 'Create role'}
         </Button>
       </div>
     </form>
@@ -104,7 +106,7 @@ export default function RolesPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [draft, setDraft] = useState<Set<string>>(new Set());
   const [saving, setSaving] = useState(false);
-  const [creating, setCreating] = useState(false);
+  const [editingDetails, setEditingDetails] = useState<Role | 'new' | null>(null);
   const [toDelete, setToDelete] = useState<Role | null>(null);
   const [deleting, setDeleting] = useState(false);
 
@@ -197,7 +199,7 @@ export default function RolesPage() {
         description="Choose what each role can view, add, edit or delete. Super admin always has full access."
         actions={
           can('roles', 'create') && (
-            <Button className={`h-10 rounded-xl px-4 ${PRIMARY_BUTTON_CLASS}`} onClick={() => setCreating(true)}>
+            <Button className={`h-10 rounded-xl px-4 ${PRIMARY_BUTTON_CLASS}`} onClick={() => setEditingDetails('new')}>
               <Plus className="mr-1.5 h-4 w-4" /> New role
             </Button>
           )
@@ -233,11 +235,15 @@ export default function RolesPage() {
                   {isSuper ? 'Super admin always has every permission and cannot be changed.' : selected.description || 'Tick what this role is allowed to do.'}
                 </p>
               </div>
-              {!selected.isSystem && can('roles', 'delete') && (
-                <Button variant="outline" className="h-9 rounded-xl border-red-200 text-red-600 hover:bg-red-50" onClick={() => setToDelete(selected)}>
-                  <Trash2 className="mr-1.5 h-4 w-4" /> Delete role
-                </Button>
-              )}
+              <div className="flex flex-wrap items-center gap-2">
+                <ActivityLink resource="roles" record={selected._id} />
+                {!locked && <Button variant="outline" onClick={() => setEditingDetails(selected)} disabled={saving}>Edit details</Button>}
+                {!selected.isSystem && can('roles', 'delete') && (
+                  <Button variant="outline" className="rounded-xl border-red-200 text-red-600 hover:bg-red-50" onClick={() => setToDelete(selected)} disabled={saving}>
+                    <Trash2 className="mr-1.5 h-4 w-4" /> Delete role
+                  </Button>
+                )}
+              </div>
             </div>
 
             <div className="overflow-x-auto">
@@ -320,12 +326,14 @@ export default function RolesPage() {
         </div>
       )}
 
-      <NewRoleDialog
-        open={creating}
-        onClose={() => setCreating(false)}
-        onCreated={(r) => {
-          setCreating(false);
-          load(r._id);
+      <RoleDialog
+        open={editingDetails !== null}
+        role={editingDetails === 'new' ? undefined : editingDetails ?? undefined}
+        onClose={() => setEditingDetails(null)}
+        onSaved={(r) => {
+          setEditingDetails(null);
+          if (editingDetails === 'new') load(r._id);
+          else setRoles((current) => current?.map((item) => item._id === r._id ? r : item) ?? null);
         }}
       />
       <ConfirmDialog

@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { Copy, ExternalLink, FileText, ImageIcon, Loader2, RefreshCw, Trash2, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/admin/PageHeader';
+import { ActivityLink } from '@/components/admin/ActivityLink';
 import { ConfirmDialog } from '@/components/admin/ConfirmDialog';
 import { PRIMARY_BUTTON_CLASS } from '@/components/admin/buttons';
 import { cardClass, EmptyState, ErrorBlock, errorMessage, formatDate, LoadingBlock, Pagination, SearchBox, Segmented, useDebounced, usePaginated } from '@/components/admin/kit';
@@ -124,15 +125,16 @@ export default function MediaLibraryPage() {
         title="Media library"
         description="Images and PDFs used on the website. Drop files anywhere on this page to upload."
         actions={
-          can('media', 'create') && (
-            <>
+          <>
+            <ActivityLink resource="media" />
+            {can('media', 'create') && <>
               <input ref={fileRef} type="file" accept={ACCEPT} multiple hidden onChange={(e) => uploadFiles(e.target.files)} />
               <Button className={`h-10 rounded-xl px-4 ${PRIMARY_BUTTON_CLASS}`} disabled={uploading > 0} onClick={() => fileRef.current?.click()}>
                 {uploading > 0 ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Upload className="mr-1.5 h-4 w-4" />}
                 {uploading > 0 ? `Uploading ${uploading}…` : 'Upload files'}
               </Button>
-            </>
-          )
+            </>}
+          </>
         }
       />
 
@@ -196,7 +198,7 @@ export default function MediaLibraryPage() {
           })}
         </div>
       )}
-      {data && <Pagination meta={data.meta} onPage={setPage} noun="files" />}
+      {!error && data && <Pagination meta={data.meta} onPage={setPage} noun="files" className="mt-4" />}
 
       <input ref={replaceRef} type="file" accept={ACCEPT} hidden onChange={(e) => replaceFile(e.target.files)} />
       <ConfirmDialog

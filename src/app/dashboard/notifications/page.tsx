@@ -126,10 +126,9 @@ export default function NotificationsPage() {
               ))}
             </ul>
           )}
+          {data && <Pagination meta={data.meta} onPage={setPage} noun="notifications" />}
         </div>
       )}
-
-      {data && <Pagination meta={data.meta} onPage={setPage} noun="notifications" />}
     </div>
   );
 }

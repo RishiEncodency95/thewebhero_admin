@@ -37,7 +37,7 @@ function Cell({ field, value }: { field?: FieldDef; value: unknown }) {
   return <span className="line-clamp-1 text-slate-700">{String(value)}</span>;
 }
 
-function ListTable({ def, items, onDelete, canDelete, canEdit }: { def: ContentTypeDef; items: Doc[]; onDelete: (d: Doc) => void; canDelete: boolean; canEdit: boolean }) {
+function ListTable({ def, items, onDelete, canDelete, canEdit, footer }: { def: ContentTypeDef; items: Doc[]; onDelete: (d: Doc) => void; canDelete: boolean; canEdit: boolean; footer: React.ReactNode }) {
   const router = useRouter();
   const byKey = new Map(def.fields.map((f) => [f.key, f]));
   const hasSeo = def.fields.some((f) => f.type === 'seo');
@@ -124,6 +124,7 @@ function ListTable({ def, items, onDelete, canDelete, canEdit }: { def: ContentT
           </tbody>
         </table>
       </div>
+      {footer}
     </div>
   );
 }
@@ -227,16 +228,21 @@ export function ContentListScreen({ resource }: { resource: string }) {
         <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-sm text-red-700">{loadError}</div>
       ) : !data ? (
         <div className="flex h-64 items-center justify-center rounded-2xl border border-slate-200 bg-white"><Loader2 className="h-6 w-6 animate-spin text-violet-600" /></div>
-      ) : data.items.length === 0 ? (
+      ) : data.meta.total === 0 ? (
         <div className="flex h-64 flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-slate-300 bg-white text-slate-400">
           <Inbox className="h-7 w-7" />
           <span className="text-sm">{search || status !== 'all' ? 'Nothing matches these filters.' : `No ${lowerLabel(def.labelPlural)} yet.`}</span>
         </div>
       ) : (
-        <ListTable def={def} items={data.items} onDelete={setToDelete} canDelete={can(resource, 'delete')} canEdit={can(resource, 'update')} />
+        <ListTable
+          def={def}
+          items={data.items}
+          onDelete={setToDelete}
+          canDelete={can(resource, 'delete')}
+          canEdit={can(resource, 'update')}
+          footer={<Pagination meta={data.meta} onPage={setPage} noun={lowerLabel(def.labelPlural)} />}
+        />
       )}
-
-      {data && <Pagination meta={data.meta} onPage={setPage} noun={lowerLabel(def.labelPlural)} />}
 
       <ConfirmDialog
         open={!!toDelete}
