@@ -1,0 +1,19 @@
+:global(html):has(.shell) {
+  --admin-header-height: 4rem;
+  scroll-padding-top: calc(var(--admin-header-height) + 1rem);
+}
+
+.shell {
+  flex-direction: column;
+  padding-top: var(--admin-header-height);
+  background:
+    radial-gradient(ellipse 70rem 36rem at 13% 0, #ebe7f9, transparent),
+    #f5f6fb;
+}
+
+@media (min-width: 48rem) {
+  :global(html):has(.shell) {
+    --admin-header-height: 4.5rem;
+    scrollbar-gutter: stable;
+  }
+}

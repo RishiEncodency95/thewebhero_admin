@@ -24,7 +24,8 @@ import {
   tdClass,
   thClass,
   useDebounced,
-  usePaginated, PAGE_SIZE } from '@/components/admin/kit';
+  usePaginated, PAGE_SIZE
+} from '@/components/admin/kit';
 import { api, ApiRequestError, Paginated } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 
@@ -114,7 +115,7 @@ function UserForm({ user, roles, onClose, onSaved, saving, setSaving }: UserDial
 
   return (
     <form onSubmit={submit} className="p-2">
-      <DialogTitle className="text-[20px] font-bold text-slate-900">{isNew ? 'Add team member' : 'Edit user'}</DialogTitle>
+      <DialogTitle className="text-[20px] font-semibold text-slate-900">{isNew ? 'Add team member' : 'Edit user'}</DialogTitle>
       <DialogDescription className="mt-1 text-[14px] text-slate-500">
         {isNew ? 'They sign in to the admin with this email and password.' : 'Change the name, role or access of this user.'}
       </DialogDescription>
@@ -176,7 +177,7 @@ export default function UsersPage() {
   useEffect(() => {
     api<Paginated<Role> | Role[]>('/roles', { query: { limit: 100 } })
       .then((r) => setRoles(Array.isArray(r) ? r : r.items))
-      .catch(() => {});
+      .catch(() => { });
   }, []);
 
   const remove = async () => {
@@ -243,7 +244,7 @@ export default function UsersPage() {
                   <tr key={u._id} className={rowClass}>
                     <td className={tdClass}>
                       <div className="flex items-center gap-3">
-                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-violet-500 to-fuchsia-500 text-[12px] font-bold text-white">
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-violet-500 to-fuchsia-500 text-[12px] font-semibold text-white">
                           {initials(u.name)}
                         </span>
                         <span className="min-w-0">

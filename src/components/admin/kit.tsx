@@ -82,7 +82,7 @@ const pageButton =
   'flex h-9 min-w-9 items-center justify-center rounded-lg border px-2.5 text-[13px] font-semibold transition-colors disabled:pointer-events-none disabled:opacity-40';
 
 /** "Showing 1–10 of 73" plus first/prev/numbers/next/last. Renders nothing when there are no rows. */
-export function Pagination({ meta, onPage, noun = 'results' }: { meta: Paginated<unknown>['meta']; onPage: (page: number) => void; noun?: string }) {
+export function Pagination({ meta, onPage, noun = 'results', className = '' }: { meta: Paginated<unknown>['meta']; onPage: (page: number) => void; noun?: string; className?: string }) {
   if (!meta.total) return null;
   const { page, totalPages, total, limit } = meta;
   const from = (page - 1) * limit + 1;
@@ -91,7 +91,7 @@ export function Pagination({ meta, onPage, noun = 'results' }: { meta: Paginated
   const idle = 'border-slate-200 bg-white text-slate-600 hover:border-violet-300 hover:text-violet-700';
 
   return (
-    <div className="mt-3 flex flex-col items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white px-4 py-2.5 shadow-sm sm:flex-row">
+    <div className={`mt-3 flex flex-col items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white px-4 py-2.5 shadow-sm sm:flex-row ${className}`}>
       <p className="text-[13px] text-slate-500">
         Showing <span className="font-semibold text-slate-800">{from}–{to}</span> of <span className="font-semibold text-slate-800">{total}</span> {noun}
       </p>
@@ -152,7 +152,7 @@ export function StatTile({ label, value, icon: Icon, tone = 'violet', hint }: { 
       </span>
       <div className="min-w-0">
         <p className="truncate text-[13px] text-slate-500">{label}</p>
-        <p className="mt-0.5 text-[22px] font-bold leading-tight text-slate-900">{value}</p>
+        <p className="mt-0.5 text-[22px] font-semibold leading-tight text-slate-900">{value}</p>
         {hint && <p className="truncate text-[12px] text-slate-400">{hint}</p>}
       </div>
     </div>

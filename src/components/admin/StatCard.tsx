@@ -15,7 +15,7 @@ export function StatCard({ title, value, icon: Icon, color }: ModuleStat) {
       </div>
       <div className="min-w-0">
         <p className="truncate text-[13px] text-slate-500">{title}</p>
-        <p className="mt-0.5 text-2xl leading-none font-bold text-slate-800">{value}</p>
+        <p className="mt-0.5 text-2xl leading-none font-semibold text-slate-800">{value}</p>
       </div>
     </div>
   );

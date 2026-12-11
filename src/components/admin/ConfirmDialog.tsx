@@ -26,7 +26,7 @@ export function ConfirmDialog({ open, title, description, confirmLabel = 'Confir
             <AlertTriangle className="h-6 w-6" />
           </span>
           <div className="min-w-0 pt-1">
-            <DialogTitle className="text-[18px] font-bold text-slate-900">{title}</DialogTitle>
+            <DialogTitle className="text-[18px] font-semibold text-slate-900">{title}</DialogTitle>
             {description && <DialogDescription className="mt-2 text-[14px] leading-relaxed text-slate-500">{description}</DialogDescription>}
           </div>
         </div>

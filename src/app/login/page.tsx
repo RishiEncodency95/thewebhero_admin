@@ -54,7 +54,7 @@ function LoginForm() {
             <Image src="/logo-icon.png" alt="" width={64} height={64} className="h-8 w-8 object-contain" priority />
           </span>
           <span className="leading-tight">
-            <span className="block text-lg font-bold">TheWebHero</span>
+            <span className="block text-lg font-semibold">TheWebHero</span>
             <span className="block text-xs font-medium text-violet-300/80">Admin console</span>
           </span>
         </div>

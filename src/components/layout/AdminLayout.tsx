@@ -4,16 +4,18 @@ import React from 'react';
 import { SidebarProvider } from '@/components/ui/sidebar';
 import { AdminSidebar } from './AdminSidebar';
 import { AdminNavbar } from './AdminNavbar';
+import styles from './AdminLayout.module.css';
 
 export function AdminLayout({ children }: { children: React.ReactNode }) {
   return (
-    <SidebarProvider style={{ '--sidebar-width': '17rem' } as React.CSSProperties}>
-      <div className="flex min-h-screen w-full">
+    <SidebarProvider className={styles.shell} style={{ '--sidebar-width': '17rem' } as React.CSSProperties}>
+      <AdminNavbar />
+
+      <div className="flex min-w-0 flex-1">
         <AdminSidebar />
 
-        <div className="flex min-h-screen min-w-0 flex-1 flex-col bg-[#f5f6fb]">
-          <AdminNavbar />
-          <main className="mx-auto w-full max-w-[1600px] flex-1 px-4 py-5 lg:px-6">
+        <div className="min-w-0 flex-1">
+          <main className="mx-auto w-full max-w-[1600px] px-4 pt-2.5 pb-6 sm:px-6 sm:pt-3 lg:px-8 lg:pb-8">
             {children}
           </main>
         </div>

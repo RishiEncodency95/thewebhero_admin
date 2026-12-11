@@ -159,7 +159,7 @@ export function ContentEditorScreen({ resource, id, initialTab }: { resource: st
         <aside className="space-y-4 xl:sticky xl:top-20 xl:self-start">
           {publishFields.length > 0 && (
             <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
-              <h2 className="mb-4 text-[13px] font-bold uppercase tracking-wider text-slate-500">Publish</h2>
+              <h2 className="mb-4 text-[13px] font-semibold uppercase tracking-wider text-slate-500">Publish</h2>
               <div className="space-y-4">
                 {publishFields.map((field) => (
                   <FieldInput
@@ -177,7 +177,7 @@ export function ContentEditorScreen({ resource, id, initialTab }: { resource: st
           )}
 
           <section className="rounded-2xl border border-slate-200/80 bg-white p-5 text-[13px] shadow-sm">
-            <h2 className="mb-3 text-[13px] font-bold uppercase tracking-wider text-slate-500">Details</h2>
+            <h2 className="mb-3 text-[13px] font-semibold uppercase tracking-wider text-slate-500">Details</h2>
             <dl className="space-y-2.5">
               <div className="flex justify-between gap-3">
                 <dt className="text-slate-500">Status</dt>
@@ -210,7 +210,7 @@ export function ContentEditorScreen({ resource, id, initialTab }: { resource: st
 
           {!isNew && can(resource, 'delete') && (
             <section className="rounded-2xl border border-red-100 bg-white p-5 shadow-sm">
-              <h2 className="text-[13px] font-bold uppercase tracking-wider text-red-600">Danger zone</h2>
+              <h2 className="text-[13px] font-semibold uppercase tracking-wider text-red-600">Danger zone</h2>
               <p className="mt-1.5 text-[13px] text-slate-500">Removes this {lowerLabel(def.label)} from the website and the admin.</p>
               <Button variant="outline" className="mt-4 h-10 w-full rounded-xl border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700" onClick={() => setConfirmDelete(true)}>
                 <Trash2 className="mr-1.5 h-4 w-4" /> Delete {lowerLabel(def.label)}

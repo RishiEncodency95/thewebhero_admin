@@ -209,7 +209,7 @@ export default function ResourcesPage() {
   return (
     <div className="animate-in fade-in max-w-[1600px] mx-auto space-y-5 pb-8 duration-500">
       <div>
-        <h1 className="text-2xl font-bold text-slate-800">Resources</h1>
+        <h1 className="text-2xl font-semibold text-slate-800">Resources</h1>
         <p className="mt-1 text-sm text-slate-500">Guides, tutorials, webinars, whitepapers, glossary and insight content.</p>
       </div>
 

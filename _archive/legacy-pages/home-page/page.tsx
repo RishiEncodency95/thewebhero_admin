@@ -122,14 +122,14 @@ export default function HomePageEditor() {
   return (
     <div className="animate-in fade-in max-w-[900px] mx-auto space-y-5 pb-8 duration-500">
       <div>
-        <h1 className="text-2xl font-bold text-slate-800">Home Page</h1>
+        <h1 className="text-2xl font-semibold text-slate-800">Home Page</h1>
         <p className="mt-1 text-sm text-slate-500">Edit the hero content and add data to each homepage section.</p>
       </div>
 
       <form className="space-y-5" onSubmit={handleSave}>
         <Card className="rounded-2xl border border-slate-100 shadow-sm ring-0">
           <CardHeader>
-            <CardTitle className="text-base font-bold text-slate-800">Hero Section</CardTitle>
+            <CardTitle className="text-base font-semibold text-slate-800">Hero Section</CardTitle>
             <CardDescription>The first thing visitors see on the homepage.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -145,7 +145,7 @@ export default function HomePageEditor() {
 
         <Card className="rounded-2xl border border-slate-100 shadow-sm ring-0">
           <CardHeader>
-            <CardTitle className="text-base font-bold text-slate-800">Page Sections</CardTitle>
+            <CardTitle className="text-base font-semibold text-slate-800">Page Sections</CardTitle>
             <CardDescription>
               Reorder, hide, or click <Pencil className="inline h-3 w-3 -mt-0.5" /> to add each section&apos;s own heading, copy and which items it shows.
             </CardDescription>

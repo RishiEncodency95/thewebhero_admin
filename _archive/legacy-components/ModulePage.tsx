@@ -65,7 +65,7 @@ export function StatCard({ title, value, icon: Icon, color }: ModuleStat) {
       </div>
       <div className="min-w-0">
         <p className="truncate text-[13px] text-slate-500">{title}</p>
-        <p className="mt-0.5 text-2xl leading-none font-bold text-slate-800">{value}</p>
+        <p className="mt-0.5 text-2xl leading-none font-semibold text-slate-800">{value}</p>
       </div>
     </div>
   );
@@ -169,51 +169,51 @@ export function ModulePage<T extends { id: string }>({
 
   const columnsWithActions: Column<T>[] = (allowEdit || allowDelete)
     ? [
-        ...columns,
-        {
-          key: '__actions',
-          header: <span className="block text-right">Actions</span>,
-          render: (item) => (
-            <div className="flex items-center justify-end gap-1" onClick={(e) => e.stopPropagation()}>
-              {allowEdit && (
-                <FormDialog
-                  triggerLabel="Edit"
-                  title={`Edit ${title.replace(/s$/, '')}`}
-                  triggerElement={
-                    <Button size="icon" variant="ghost" className="h-7 w-7 text-slate-500 hover:bg-violet-50 hover:text-violet-700">
-                      <Pencil className="h-3.5 w-3.5" />
-                    </Button>
-                  }
-                >
-                  {(close) => (
-                    <form className="space-y-4 pt-2" onSubmit={(e) => handleEdit(e, item, close)}>
-                      {renderFields(item)}
-                      <Button type="submit" className={`w-full ${PRIMARY_BUTTON_CLASS}`}>Save Changes</Button>
-                    </form>
-                  )}
-                </FormDialog>
-              )}
-              {allowDelete && (
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  className="h-7 w-7 text-slate-500 hover:bg-red-50 hover:text-red-600"
-                  onClick={() => handleDelete((item as { id: string }).id)}
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </Button>
-              )}
-            </div>
-          ),
-        },
-      ]
+      ...columns,
+      {
+        key: '__actions',
+        header: <span className="block text-right">Actions</span>,
+        render: (item) => (
+          <div className="flex items-center justify-end gap-1" onClick={(e) => e.stopPropagation()}>
+            {allowEdit && (
+              <FormDialog
+                triggerLabel="Edit"
+                title={`Edit ${title.replace(/s$/, '')}`}
+                triggerElement={
+                  <Button size="icon" variant="ghost" className="h-7 w-7 text-slate-500 hover:bg-violet-50 hover:text-violet-700">
+                    <Pencil className="h-3.5 w-3.5" />
+                  </Button>
+                }
+              >
+                {(close) => (
+                  <form className="space-y-4 pt-2" onSubmit={(e) => handleEdit(e, item, close)}>
+                    {renderFields(item)}
+                    <Button type="submit" className={`w-full ${PRIMARY_BUTTON_CLASS}`}>Save Changes</Button>
+                  </form>
+                )}
+              </FormDialog>
+            )}
+            {allowDelete && (
+              <Button
+                size="icon"
+                variant="ghost"
+                className="h-7 w-7 text-slate-500 hover:bg-red-50 hover:text-red-600"
+                onClick={() => handleDelete((item as { id: string }).id)}
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+              </Button>
+            )}
+          </div>
+        ),
+      },
+    ]
     : columns;
 
   return (
     <div className="animate-in fade-in max-w-[1600px] mx-auto space-y-5 pb-8 duration-500">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-800">{title}</h1>
+          <h1 className="text-2xl font-semibold text-slate-800">{title}</h1>
           <p className="mt-1 text-sm text-slate-500">{description}</p>
         </div>
         {allowAdd && (

@@ -73,7 +73,7 @@ function NewRoleForm({ onClose, onCreated, saving, setSaving }: { onClose: () =>
 
   return (
     <form onSubmit={submit} className="p-2">
-      <DialogTitle className="text-[20px] font-bold text-slate-900">New role</DialogTitle>
+      <DialogTitle className="text-[20px] font-semibold text-slate-900">New role</DialogTitle>
       <DialogDescription className="mt-1 text-[14px] text-slate-500">For example “Content writer” or “Sales”.</DialogDescription>
       <div className="mt-6 space-y-5">
         <label className="block">
@@ -228,7 +228,7 @@ export default function RolesPage() {
           <section className={`overflow-hidden ${cardClass}`}>
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
               <div>
-                <h2 className="text-[17px] font-bold text-slate-900">{label(selected.name)}</h2>
+                <h2 className="text-[17px] font-semibold text-slate-900">{label(selected.name)}</h2>
                 <p className="text-[13px] text-slate-500">
                   {isSuper ? 'Super admin always has every permission and cannot be changed.' : selected.description || 'Tick what this role is allowed to do.'}
                 </p>
@@ -256,7 +256,7 @@ export default function RolesPage() {
                 {GROUPS.map((g) => (
                   <tbody key={g.label}>
                     <tr>
-                      <td colSpan={6} className="bg-slate-50/40 px-5 pb-2 pt-5 text-[11px] font-bold uppercase tracking-wider text-violet-600">
+                      <td colSpan={6} className="bg-slate-50/40 px-5 pb-2 pt-5 text-[11px] font-semibold uppercase tracking-wider text-violet-600">
                         {g.label}
                       </td>
                     </tr>

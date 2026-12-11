@@ -245,7 +245,7 @@ export default function SeoCenterPage() {
                 {paged.items.map((r) => (
                   <tr key={`${r.resource}/${r.id}`} className={rowClass}>
                     <td className={`${tdClass} w-20`}>
-                      <span className={`inline-flex h-8 min-w-10 items-center justify-center rounded-lg px-2 text-[13px] font-bold ring-1 ${SCORE_STYLE[scoreTone(r.score)]}`}>{r.score}</span>
+                      <span className={`inline-flex h-8 min-w-10 items-center justify-center rounded-lg px-2 text-[13px] font-semibold ring-1 ${SCORE_STYLE[scoreTone(r.score)]}`}>{r.score}</span>
                     </td>
                     <td className={`${tdClass} max-w-[340px]`}>
                       <span className="block truncate font-semibold text-slate-900">{r.title}</span>

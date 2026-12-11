@@ -48,7 +48,7 @@ function ResetPasswordForm() {
     <main className="flex min-h-screen items-center justify-center bg-gray-50/50 p-4">
       <Card className="w-full max-w-sm shadow-md">
         <CardHeader className="space-y-1 text-center">
-          <CardTitle className="text-2xl font-bold tracking-tight">Reset Password</CardTitle>
+          <CardTitle className="text-2xl font-semibold tracking-tight">Reset Password</CardTitle>
           <CardDescription>
             Enter your new password below.
           </CardDescription>

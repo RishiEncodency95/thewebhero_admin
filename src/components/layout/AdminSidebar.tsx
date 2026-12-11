@@ -2,21 +2,19 @@
 
 import React from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import {
   Sidebar,
   SidebarContent,
   SidebarGroup,
-  SidebarGroupContent,
-  SidebarGroupLabel,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarHeader,
   SidebarFooter,
+  useSidebar,
 } from '@/components/ui/sidebar';
-import { ChevronDown, ExternalLink, Globe } from 'lucide-react';
+import { ChevronDown, ExternalLink, Globe, X } from 'lucide-react';
 import {
   LayoutDashboard,
   Bell,
@@ -50,6 +48,7 @@ import {
 } from 'lucide-react';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { useAuth } from '@/lib/auth';
+import styles from './AdminSidebar.module.css';
 
 export interface NavItem {
   title: string;
@@ -126,6 +125,7 @@ const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? 'https://thewebhero.in').r
 export function AdminSidebar() {
   const pathname = usePathname();
   const { can } = useAuth();
+  const { isMobile, setOpenMobile } = useSidebar();
   const isActive = (url: string) => (url === '/dashboard' ? pathname === url : pathname === url || pathname.startsWith(`${url}/`));
 
   const groups = navItems
@@ -133,69 +133,59 @@ export function AdminSidebar() {
     .filter((g) => g.items.length > 0);
 
   return (
-    <Sidebar className="border-r border-slate-200 [&_[data-slot=sidebar-inner]]:bg-[#f8f9fc]">
-      <SidebarHeader className="h-16 items-center justify-center border-b border-slate-200 bg-white px-4">
-        <Link href="/dashboard" className="flex w-full items-center justify-center">
-          <Image src="/logo-full.png" alt="TheWebHero" width={2172} height={724} className="h-[60px] w-auto max-w-full object-contain" priority />
-        </Link>
-      </SidebarHeader>
+    <Sidebar variant="floating" className={styles.frame}>
+      <div className={styles.surface}>
+        {isMobile && (
+          <SidebarHeader className={styles.mobileHeader}>
+            <span>Navigation</span>
+            <button type="button" aria-label="Close navigation" className={styles.close} onClick={() => setOpenMobile(false)}>
+              <X aria-hidden="true" className="size-[18px]" />
+            </button>
+          </SidebarHeader>
+        )}
 
-      <SidebarContent className="gap-3 px-3 py-4 [scrollbar-color:rgba(15,23,42,0.15)_transparent] [scrollbar-width:thin]">
-        {groups.map((group) => (
-          <Collapsible key={group.group} defaultOpen className="group/collapsible">
-            <SidebarGroup className="overflow-hidden rounded-xl border border-slate-200 bg-white p-0 shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
-              <CollapsibleTrigger
-                nativeButton={false}
-                render={
-                  <SidebarGroupLabel className="flex h-9 w-full cursor-pointer items-center justify-between rounded-none border-b border-slate-100 bg-slate-50/80 px-3 text-[10.5px] font-bold uppercase tracking-[0.12em] text-slate-500 hover:text-slate-800 in-data-[panel-closed]:border-b-0" />
-                }
-              >
-                {group.group}
-                <ChevronDown className="h-3.5 w-3.5 -rotate-90 text-slate-400 transition-transform in-data-[panel-open]:rotate-0" />
-              </CollapsibleTrigger>
-              <CollapsibleContent>
-                <SidebarGroupContent className="p-1.5">
+        <SidebarContent role="navigation" aria-label="Admin navigation" className={styles.navigation}>
+          {groups.map((group) => (
+            <Collapsible key={group.group} defaultOpen className={styles.section}>
+              <SidebarGroup className="p-0">
+                <CollapsibleTrigger className={styles.sectionTrigger}>
+                  {group.group}
+                  <span aria-hidden="true" className={styles.divider} />
+                  <ChevronDown aria-hidden="true" className={styles.chevron} />
+                </CollapsibleTrigger>
+                <CollapsibleContent>
                   <SidebarMenu className="gap-0.5">
                     {group.items.map((item) => {
                       const active = isActive(item.url);
                       return (
                         <SidebarMenuItem key={item.url}>
                           <SidebarMenuButton
-                            render={<Link href={item.url} />}
+                            render={<Link href={item.url} onNavigate={isMobile ? () => setOpenMobile(false) : undefined} />}
                             isActive={active}
-                            className={`h-9 rounded-lg px-2.5 transition-all ${
-                              active
-                                ? 'bg-gradient-to-r from-violet-600 to-indigo-500 font-semibold text-white! shadow-md shadow-violet-500/25 hover:from-violet-600 hover:to-indigo-500 data-active:bg-transparent data-active:text-white!'
-                                : 'font-medium text-slate-700 hover:bg-violet-50 hover:text-violet-700!'
-                            }`}
+                            aria-current={active ? 'page' : undefined}
+                            className={styles.link}
                           >
-                            <item.icon className={`h-[17px] w-[17px] shrink-0 ${active ? 'text-white' : 'text-slate-400'}`} />
-                            <span className="flex-1 truncate text-[13.5px] leading-none">{item.title}</span>
+                            <item.icon />
+                            <span>{item.title}</span>
                           </SidebarMenuButton>
                         </SidebarMenuItem>
                       );
                     })}
                   </SidebarMenu>
-                </SidebarGroupContent>
-              </CollapsibleContent>
-            </SidebarGroup>
-          </Collapsible>
-        ))}
-      </SidebarContent>
+                </CollapsibleContent>
+              </SidebarGroup>
+            </Collapsible>
+          ))}
+        </SidebarContent>
 
-      <SidebarFooter className="border-t border-slate-200 bg-white p-3">
-        <a
-          href={SITE_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex h-10 items-center justify-between rounded-xl border border-slate-200 bg-white px-3 text-[13px] font-semibold text-slate-700 transition-colors hover:border-violet-200 hover:bg-violet-50 hover:text-violet-700"
-        >
-          <span className="flex items-center gap-2.5">
-            <Globe className="h-4 w-4 text-violet-600" /> View website
-          </span>
-          <ExternalLink className="h-3.5 w-3.5 text-slate-400" />
-        </a>
-      </SidebarFooter>
+        <SidebarFooter className={styles.footer}>
+          <a href={SITE_URL} target="_blank" rel="noopener noreferrer" className={styles.link}>
+            <Globe aria-hidden="true" />
+            <span>View website</span>
+            <ExternalLink aria-hidden="true" className={styles.externalIcon} />
+          </a>
+        </SidebarFooter>
+      </div>
     </Sidebar>
   );
 }

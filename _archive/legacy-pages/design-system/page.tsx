@@ -7,14 +7,14 @@ export default function DesignSystemPage() {
   return (
     <div className="container mx-auto py-10 space-y-12">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight mb-2">Design System</h1>
+        <h1 className="text-3xl font-semibold tracking-tight mb-2">Design System</h1>
         <p className="text-muted-foreground">Admin UI template foundations.</p>
       </div>
 
       <section className="space-y-4">
         <h2 className="text-2xl font-semibold border-b pb-2">Typography</h2>
         <div className="space-y-2">
-          <h1 className="text-4xl font-bold">Heading 1</h1>
+          <h1 className="text-4xl font-semibold">Heading 1</h1>
           <h2 className="text-3xl font-semibold">Heading 2</h2>
           <h3 className="text-2xl font-semibold">Heading 3</h3>
           <h4 className="text-xl font-medium">Heading 4</h4>

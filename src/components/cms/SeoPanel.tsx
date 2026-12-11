@@ -86,7 +86,7 @@ export function SeoPanel({ value, onChange, doc, resource, error }: FieldProps) 
         <div className="space-y-5 xl:col-span-3">
           <div className={card}>
             <div className="mb-3 flex items-center justify-between">
-              <p className="text-[12px] font-bold uppercase tracking-wider text-slate-500">Google preview</p>
+              <p className="text-[12px] font-semibold uppercase tracking-wider text-slate-500">Google preview</p>
               <Button type="button" size="sm" variant="outline" className="rounded-lg" onClick={suggest} disabled={generating}>
                 {generating ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <Sparkles className="mr-1.5 h-3.5 w-3.5 text-violet-600" />}
                 Suggest with AI
@@ -105,7 +105,7 @@ export function SeoPanel({ value, onChange, doc, resource, error }: FieldProps) 
           </div>
 
           <div className={card}>
-            <p className="mb-3 text-[12px] font-bold uppercase tracking-wider text-slate-500">Social share preview</p>
+            <p className="mb-3 text-[12px] font-semibold uppercase tracking-wider text-slate-500">Social share preview</p>
             <div className="overflow-hidden rounded-xl border border-slate-200">
               <div className="flex aspect-[1200/630] items-center justify-center bg-slate-100">
                 {seo.ogImage ? (
@@ -127,7 +127,7 @@ export function SeoPanel({ value, onChange, doc, resource, error }: FieldProps) 
         {/* Score */}
         <div className={`${card} self-start xl:sticky xl:top-20 xl:col-span-2`}>
           <div className="flex items-center gap-4">
-            <div className={`flex h-16 w-16 items-center justify-center rounded-2xl text-2xl font-bold ring-1 ${tone.ring}`}>{score}</div>
+            <div className={`flex h-16 w-16 items-center justify-center rounded-2xl text-2xl font-semibold ring-1 ${tone.ring}`}>{score}</div>
             <div>
               <p className="text-[15px] font-semibold text-slate-900">SEO score</p>
               <p className="text-[12.5px] text-slate-500">Fix the red and amber items to rank better.</p>
@@ -152,7 +152,7 @@ export function SeoPanel({ value, onChange, doc, resource, error }: FieldProps) 
 
       {/* Meta fields */}
       <div className={`${card} space-y-5`}>
-        <p className="text-[12px] font-bold uppercase tracking-wider text-slate-500">Search engine</p>
+        <p className="text-[12px] font-semibold uppercase tracking-wider text-slate-500">Search engine</p>
         <div className="space-y-1.5">
           <div className="flex items-baseline justify-between">
             <label className="text-[13px] font-semibold text-slate-700">Meta title</label>
@@ -207,7 +207,7 @@ export function SeoPanel({ value, onChange, doc, resource, error }: FieldProps) 
 
       {/* Social */}
       <div className={`${card} space-y-5`}>
-        <p className="text-[12px] font-bold uppercase tracking-wider text-slate-500">Social sharing (Facebook, LinkedIn, WhatsApp, X)</p>
+        <p className="text-[12px] font-semibold uppercase tracking-wider text-slate-500">Social sharing (Facebook, LinkedIn, WhatsApp, X)</p>
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
           <div className="space-y-1.5">
             <div className="flex items-baseline justify-between">

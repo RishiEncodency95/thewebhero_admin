@@ -171,7 +171,7 @@ export function RichTextEditor({ name, defaultValue = '', placeholder, required,
             setFocused(false);
             setColorMenuOpen(false);
           }}
-          className="prose-sm min-h-24 max-w-none px-2.5 py-1.5 text-[13px] outline-none [&_a]:text-violet-600 [&_a]:underline [&_h1]:mt-1 [&_h1]:mb-1 [&_h1]:text-xl [&_h1]:font-bold [&_h1]:text-slate-800 [&_h2]:mt-1 [&_h2]:mb-1 [&_h2]:text-lg [&_h2]:font-bold [&_h2]:text-slate-800 [&_h3]:mt-1 [&_h3]:mb-1 [&_h3]:text-base [&_h3]:font-semibold [&_h3]:text-slate-800 [&_h4]:mt-1 [&_h4]:mb-1 [&_h4]:text-[13px] [&_h4]:font-semibold [&_h5]:mt-1 [&_h5]:mb-1 [&_h5]:text-[13px] [&_h5]:font-medium [&_h6]:mt-1 [&_h6]:mb-1 [&_h6]:text-[12px] [&_h6]:font-medium [&_h6]:uppercase [&_h6]:tracking-wide [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-1 [&_ul]:list-disc [&_ul]:pl-5"
+          className="prose-sm min-h-24 max-w-none px-2.5 py-1.5 text-[13px] outline-none [&_a]:text-violet-600 [&_a]:underline [&_h1]:mt-1 [&_h1]:mb-1 [&_h1]:text-xl [&_h1]:font-semibold [&_h1]:text-slate-800 [&_h2]:mt-1 [&_h2]:mb-1 [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:text-slate-800 [&_h3]:mt-1 [&_h3]:mb-1 [&_h3]:text-base [&_h3]:font-semibold [&_h3]:text-slate-800 [&_h4]:mt-1 [&_h4]:mb-1 [&_h4]:text-[13px] [&_h4]:font-semibold [&_h5]:mt-1 [&_h5]:mb-1 [&_h5]:text-[13px] [&_h5]:font-medium [&_h6]:mt-1 [&_h6]:mb-1 [&_h6]:text-[12px] [&_h6]:font-medium [&_h6]:uppercase [&_h6]:tracking-wide [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-1 [&_ul]:list-disc [&_ul]:pl-5"
           dangerouslySetInnerHTML={{ __html: defaultValue }}
         />
       </div>

@@ -1,0 +1,46 @@
+.header {
+  height: var(--admin-header-height);
+  border-bottom: 1px solid rgb(94 66 155 / 13%);
+  background: linear-gradient(100deg, rgb(255 255 255 / 96%), rgb(250 248 255 / 89%) 58%, rgb(248 251 255 / 94%));
+  box-shadow: 0 3px 14px rgb(53 36 85 / 7%);
+  backdrop-filter: blur(18px) saturate(125%);
+}
+
+.brand {
+  border-radius: 0.5rem;
+}
+
+.brand img {
+  transition: filter 200ms ease;
+}
+
+.brand:is(:hover, :focus-visible) img {
+  filter: drop-shadow(0 2px 6px rgb(107 65 191 / 26%));
+}
+
+.brand:focus-visible,
+.control:focus-visible {
+  outline: 2px solid #7953cf;
+  outline-offset: 3px;
+}
+
+.control {
+  border: 1px solid #e7e2f1;
+  background-color: rgb(255 255 255 / 84%);
+  color: #574d6d;
+  translate: none;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+.control:hover {
+  border-color: #dbcbfa;
+  background-color: #f4efff;
+  color: #522da7;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brand img,
+  .control {
+    transition: none;
+  }
+}

@@ -22,14 +22,14 @@ export default function SettingsPage() {
   return (
     <div className="animate-in fade-in max-w-[900px] mx-auto space-y-5 pb-8 duration-500">
       <div>
-        <h1 className="text-2xl font-bold text-slate-800">Settings</h1>
+        <h1 className="text-2xl font-semibold text-slate-800">Settings</h1>
         <p className="mt-1 text-sm text-slate-500">General site, SEO defaults and system settings.</p>
       </div>
 
       <form className="space-y-5" onSubmit={handleSave}>
         <Card className="rounded-2xl border border-slate-100 shadow-sm ring-0">
           <CardHeader>
-            <CardTitle className="text-base font-bold text-slate-800">General</CardTitle>
+            <CardTitle className="text-base font-semibold text-slate-800">General</CardTitle>
             <CardDescription>Basic site identity used across the website.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -43,7 +43,7 @@ export default function SettingsPage() {
 
         <Card className="rounded-2xl border border-slate-100 shadow-sm ring-0">
           <CardHeader>
-            <CardTitle className="text-base font-bold text-slate-800">SEO Defaults</CardTitle>
+            <CardTitle className="text-base font-semibold text-slate-800">SEO Defaults</CardTitle>
             <CardDescription>Fallback SEO used when a page has no custom meta data.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -61,7 +61,7 @@ export default function SettingsPage() {
 
         <Card className="rounded-2xl border border-slate-100 shadow-sm ring-0">
           <CardHeader>
-            <CardTitle className="text-base font-bold text-slate-800">System</CardTitle>
+            <CardTitle className="text-base font-semibold text-slate-800">System</CardTitle>
             <CardDescription>Controls that affect the live website.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">

@@ -103,7 +103,7 @@ export default function NotFound() {
             </div>
 
             {/* Floating question bubble */}
-            <div className="pointer-events-none absolute right-8 top-6 flex h-9 w-9 animate-bounce items-center justify-center rounded-full rounded-bl-none bg-white text-base font-bold text-violet-600 shadow-md md:right-20">
+            <div className="pointer-events-none absolute right-8 top-6 flex h-9 w-9 animate-bounce items-center justify-center rounded-full rounded-bl-none bg-white text-base font-semibold text-violet-600 shadow-md md:right-20">
               ?
             </div>
 

@@ -1,220 +1,316 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
-  ArrowRight, FileText, FolderOpen, Gauge, Headphones, Inbox, LayoutGrid, Mail, Newspaper, PenSquare, Send, Settings, Sparkles,
+  ArrowDown, ArrowUpRight, FileText, FolderOpen, Gauge, Headphones, Inbox, LayoutGrid, Mail, Newspaper, PenSquare, Send, Settings,
 } from 'lucide-react';
-import { PageHeader } from '@/components/admin/PageHeader';
-import { cardClass, formatDateTime, StatTile } from '@/components/admin/kit';
-import { api, Paginated } from '@/lib/api';
+import { cardClass, formatDateTime, Pagination } from '@/components/admin/kit';
+import { api, type Paginated } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-
-type LeadStatus = 'new' | 'in-progress' | 'resolved' | 'closed' | 'spam';
-interface LeadStats {
-  total: number;
-  byStatus: Record<LeadStatus, number>;
-}
-interface RecentLead {
-  _id: string;
-  kind: 'quote-requests' | 'contact-enquiries' | 'support-requests';
-  name: string;
-  headline: string;
-  status: LeadStatus;
-  createdAt: string;
-}
+import styles from './dashboard.module.css';
 
 const LEAD_TYPES = [
-  { resource: 'quote-requests', label: 'Quote requests', icon: FileText, tone: 'violet', nameKey: 'fullName', headlineKey: 'service' },
-  { resource: 'contact-enquiries', label: 'Contact enquiries', icon: Mail, tone: 'blue', nameKey: 'name', headlineKey: 'subject' },
-  { resource: 'support-requests', label: 'Support requests', icon: Headphones, tone: 'amber', nameKey: 'name', headlineKey: 'subject' },
+  { resource: 'quote-requests', label: 'Quote requests', singular: 'Quote request', icon: FileText, tone: 'violet' },
+  { resource: 'contact-enquiries', label: 'Contact enquiries', singular: 'Contact enquiry', icon: Mail, tone: 'blue' },
+  { resource: 'support-requests', label: 'Support requests', singular: 'Support request', icon: Headphones, tone: 'amber' },
 ] as const;
+
+type LeadType = (typeof LEAD_TYPES)[number];
 
 const CONTENT = [
   { resource: 'services', label: 'Services', icon: LayoutGrid },
   { resource: 'portfolio', label: 'Portfolio', icon: FolderOpen },
   { resource: 'blog', label: 'Blog posts', icon: Newspaper },
-];
+] as const;
 
-const STATUS_STYLE: Record<LeadStatus, string> = {
-  new: 'bg-violet-50 text-violet-700 ring-violet-200',
-  'in-progress': 'bg-blue-50 text-blue-700 ring-blue-200',
-  resolved: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
-  closed: 'bg-slate-100 text-slate-600 ring-slate-200',
-  spam: 'bg-red-50 text-red-700 ring-red-200',
+const QUICK_ACTIONS = [
+  { href: '/dashboard/content/blog/new', label: 'Write a blog post', icon: PenSquare, resource: 'blog', permission: 'create' },
+  { href: '/dashboard/content/portfolio/new', label: 'Add a portfolio project', icon: FolderOpen, resource: 'portfolio', permission: 'create' },
+  { href: '/dashboard/seo', label: 'Review SEO scores', icon: Gauge, resource: 'seo-pages', permission: 'read' },
+  { href: '/dashboard/site/settings', label: 'Site settings', icon: Settings, resource: 'settings', permission: 'read' },
+] as const;
+
+const LEAD_STATUSES = [
+  { key: 'new', label: 'New', color: '#754be8', badge: 'bg-violet-100 text-violet-800' },
+  { key: 'in-progress', label: 'In progress', color: '#387ad8', badge: 'bg-blue-100 text-blue-800' },
+  { key: 'resolved', label: 'Resolved', color: '#128569', badge: 'bg-emerald-100 text-emerald-800' },
+  { key: 'closed', label: 'Closed', color: '#71809a', badge: 'bg-slate-100 text-slate-700' },
+  { key: 'spam', label: 'Spam', color: '#dd5971', badge: 'bg-rose-100 text-rose-800' },
+] as const;
+
+type LeadStatus = (typeof LEAD_STATUSES)[number]['key'];
+
+interface LeadStats {
+  total: number;
+  byStatus: Record<LeadStatus, number>;
+}
+
+interface RecentLead {
+  _id: string;
+  resource: LeadType['resource'];
+  name?: string;
+  headline?: string;
+  status?: string;
+  createdAt?: string;
+}
+
+const ICON_TONES = {
+  violet: 'bg-violet-100 text-violet-700',
+  blue: 'bg-blue-100 text-blue-700',
+  amber: 'bg-amber-100 text-amber-800',
+  emerald: 'bg-emerald-100 text-emerald-800',
 };
 
-const STATUS_BAR: Record<LeadStatus, string> = { new: 'bg-violet-500', 'in-progress': 'bg-blue-500', resolved: 'bg-emerald-500', closed: 'bg-slate-400', spam: 'bg-red-400' };
+const numberFormat = new Intl.NumberFormat('en-IN');
+const formatCount = (count?: number | null) => count == null ? '—' : numberFormat.format(count);
+const sectionHeading = 'text-[16px] font-medium tracking-[-0.02em] text-slate-900';
+const focusRing = 'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-violet-600';
 
-const greeting = () => {
-  const h = new Date().getHours();
-  return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
-};
+function greeting() {
+  const hour = new Date().getHours();
+  return hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+}
 
 export default function DashboardPage() {
   const { user, can } = useAuth();
-  const [leadStats, setLeadStats] = useState<Record<string, LeadStats | null>>({});
-  const [counts, setCounts] = useState<Record<string, number | null>>({});
-  const [recent, setRecent] = useState<RecentLead[] | null>(null);
+  const [leadStats, setLeadStats] = useState<Partial<Record<LeadType['resource'], LeadStats | null>>>({});
+  const [counts, setCounts] = useState<Partial<Record<(typeof CONTENT)[number]['resource'] | 'newsletter', number | null>>>({});
+  const [recent, setRecent] = useState<{ page: number; result: Paginated<RecentLead> | null } | null>(null);
+  const [page, setPage] = useState(1);
+  const [retry, setRetry] = useState(0);
+  const allowedLeads = LEAD_TYPES.filter(({ resource }) => can(resource, 'read'));
+  const hasLeads = allowedLeads.length > 0;
+  const recentLoading = recent?.page !== page;
 
   useEffect(() => {
     let alive = true;
-    const allowedLeads = LEAD_TYPES.filter((t) => can(t.resource, 'read'));
+    const allowedLeads = LEAD_TYPES.filter(({ resource }) => can(resource, 'read'));
+    const allowedContent = CONTENT.filter(({ resource }) => can(resource, 'read'));
 
-    Promise.all(allowedLeads.map((t) => api<LeadStats>(`/${t.resource}/stats`).catch(() => null))).then(
-      (stats) => alive && setLeadStats(Object.fromEntries(allowedLeads.map((t, i) => [t.resource, stats[i]]))),
+    Promise.all(allowedLeads.map(({ resource }) => api<LeadStats>(`/${resource}/stats`).catch(() => null))).then(
+      (stats) => alive && setLeadStats(Object.fromEntries(allowedLeads.map(({ resource }, index) => [resource, stats[index]]))),
     );
 
-    const countOf = (path: string, query: Record<string, string | number> = {}) =>
-      api<Paginated<unknown>>(path, { query: { limit: 1, ...query } }).then((r) => r.meta.total).catch(() => null);
+    const countOf = (resource: string, query: Record<string, string>) =>
+      api<Paginated<unknown>>(`/${resource}`, { query: { limit: 1, ...query } }).then((result) => result.meta.total).catch(() => null);
+    const countRequests = allowedContent.map(async ({ resource }) =>
+      [resource, await countOf(resource, { status: 'published', view: 'summary' })] as const,
+    );
     Promise.all([
-      ...CONTENT.map((c) => (can(c.resource, 'read') ? countOf(`/${c.resource}`, { status: 'published', view: 'summary' }) : Promise.resolve(null))),
-      can('newsletter', 'read') ? countOf('/newsletter', { isActive: 'true' }) : Promise.resolve(null),
-    ]).then((values) => alive && setCounts(Object.fromEntries([...CONTENT.map((c) => c.resource), 'newsletter'].map((k, i) => [k, values[i]]))));
+      ...countRequests,
+      ...(can('newsletter', 'read') ? [countOf('newsletter', { isActive: 'true' }).then((count) => ['newsletter', count] as const)] : []),
+    ]).then((entries) => alive && setCounts(Object.fromEntries(entries)));
 
-    Promise.all(
-      allowedLeads.map((t) =>
-        api<Paginated<Record<string, unknown>>>(`/${t.resource}`, { query: { limit: 6 } })
-          .then((r) =>
-            r.items.map<RecentLead>((l) => ({
-              _id: String(l._id),
-              kind: t.resource,
-              name: String(l[t.nameKey] ?? ''),
-              headline: String(l[t.headlineKey] ?? ''),
-              status: l.status as LeadStatus,
-              createdAt: String(l.createdAt),
-            })),
-          )
-          .catch(() => []),
-      ),
-    ).then((lists) => alive && setRecent(lists.flat().sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 8)));
-
-    return () => {
-      alive = false;
-    };
+    return () => { alive = false; };
   }, [can]);
 
-  const newLeads = Object.values(leadStats).reduce((n, s) => n + (s?.byStatus.new ?? 0), 0);
-  const totals = (Object.values(leadStats).filter(Boolean) as LeadStats[]).reduce(
-    (acc, s) => {
-      (Object.keys(s.byStatus) as LeadStatus[]).forEach((k) => (acc[k] = (acc[k] ?? 0) + s.byStatus[k]));
-      return acc;
-    },
-    {} as Record<LeadStatus, number>,
-  );
-  const totalLeads = Object.values(totals).reduce((a, b) => a + b, 0);
-  const typeLabel = (k: RecentLead['kind']) => LEAD_TYPES.find((t) => t.resource === k)?.label.replace(/s$/, '') ?? k;
+  useEffect(() => {
+    if (!hasLeads) return;
+    let alive = true;
+    api<Paginated<RecentLead>>('/leads/recent', { query: { page } }).then((result) => {
+      if (!alive) return;
+      if (page > result.meta.totalPages) {
+        setPage(result.meta.totalPages);
+      } else {
+        setRecent({ page, result });
+      }
+    }).catch(() => {
+      if (alive) setRecent({ page, result: null });
+    });
+    return () => { alive = false; };
+  }, [hasLeads, page, retry]);
+
+  const allowedContent = CONTENT.filter(({ resource }) => can(resource, 'read'));
+  const actions = QUICK_ACTIONS.filter(({ resource, permission }) => can(resource, permission));
+  const statsReady = allowedLeads.every(({ resource }) => leadStats[resource] != null);
+  const statusTotals = LEAD_STATUSES.map((status) => ({
+    ...status,
+    count: allowedLeads.reduce((count, { resource }) => count + (leadStats[resource]?.byStatus[status.key] ?? 0), 0),
+  }));
+  const totalLeads = statusTotals.reduce((sum, { count }) => sum + count, 0);
+  const newLeads = statusTotals[0].count;
+  let sweep = 0;
+  const segments = statsReady && totalLeads > 0 ? statusTotals.filter(({ count }) => count > 0).map(({ color, count }) => {
+    const start = sweep;
+    sweep += count / totalLeads * 100;
+    return `${color} ${start}% ${sweep}%`;
+  }) : [];
+
+  const metrics = [
+    ...allowedLeads.map(({ resource, label, icon, tone }) => ({
+      resource, label, icon, tone,
+      total: leadStats[resource]?.total,
+      detail: leadStats[resource] ? `${formatCount(leadStats[resource].byStatus.new ?? 0)} new` : 'Total received',
+    })),
+    ...(can('newsletter', 'read') ? [{ resource: 'newsletter', label: 'Newsletter', icon: Send, tone: 'emerald' as const, total: counts.newsletter, detail: 'Active subscribers' }] : []),
+  ];
 
   return (
-    <div className="space-y-5">
-      <PageHeader
-        title={`${greeting()}, ${user?.name?.split(' ')[0] ?? 'there'}`}
-        description={newLeads ? `You have ${newLeads} new lead${newLeads > 1 ? 's' : ''} waiting for a reply.` : 'Here is what is happening on thewebhero.in.'}
-      />
-
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {LEAD_TYPES.map((t) => {
-          const s = leadStats[t.resource];
-          return (
-            <Link key={t.resource} href={`/dashboard/${t.resource}`} className="transition-transform hover:-translate-y-0.5">
-              <StatTile label={t.label} value={s ? s.total : '—'} icon={t.icon} tone={t.tone} hint={s ? `${s.byStatus.new} new` : undefined} />
-            </Link>
-          );
-        })}
-        <Link href="/dashboard/newsletter" className="transition-transform hover:-translate-y-0.5">
-          <StatTile label="Newsletter subscribers" value={counts.newsletter ?? '—'} icon={Send} tone="emerald" hint="Active" />
-        </Link>
-      </div>
-
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
-        <section className={`self-start overflow-hidden xl:col-span-2 ${cardClass}`}>
-          <div className="flex h-14 items-center justify-between border-b border-slate-100 px-5">
-            <h2 className="text-[15px] font-bold text-slate-900">Latest enquiries</h2>
-            <Link href="/dashboard/quote-requests" className="flex items-center gap-1 text-[13px] font-semibold text-violet-700 hover:underline">
-              View all <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
-          {recent === null ? (
-            <div className="space-y-3 p-5">
-              {Array.from({ length: 5 }).map((_, i) => <div key={i} className="h-12 animate-pulse rounded-xl bg-slate-100" />)}
+    <div className={`${styles.dashboard} @container`}>
+      <section aria-labelledby="dashboard-title" className={`${styles.welcome} flex min-h-[4.5rem] flex-wrap items-center justify-between gap-x-2 gap-y-1 rounded-2xl border border-violet-200/80 px-3 py-1.5 sm:gap-x-3 sm:px-5`}>
+        <h1 id="dashboard-title" className="min-w-0 basis-full text-base leading-tight font-medium break-words text-[#23203c] sm:flex-1 sm:basis-auto sm:text-lg sm:leading-tight">
+          {greeting()}, {user?.name?.trim().split(/\s+/)[0] || 'there'}
+        </h1>
+        {hasLeads && (
+          <>
+            <a href="#recent-enquiries" className={`inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-lg bg-violet-700 px-2.5 text-[12px] font-medium text-white transition-colors hover:bg-violet-800 ${focusRing}`}>
+              Recent enquiries <ArrowDown aria-hidden="true" className="size-3.5" />
+            </a>
+            <div className="flex min-h-8 shrink-0 items-center gap-1.5 rounded-lg border border-white bg-white/75 px-2 shadow-sm shadow-violet-950/5 sm:px-2.5">
+              <Inbox aria-hidden="true" className="hidden size-4 shrink-0 text-violet-700 min-[360px]:block" />
+              <span className="text-[11px] leading-tight font-medium text-[#5d5075]">New enquiries</span>
+              <span className="text-[17px] leading-none font-normal tracking-tight text-violet-900 tabular-nums">{formatCount(statsReady ? newLeads : null)}</span>
             </div>
-          ) : recent.length === 0 ? (
-            <div className="flex h-44 flex-col items-center justify-center gap-2 text-slate-400">
-              <Inbox className="h-7 w-7" />
-              <span className="text-sm">No enquiries yet — they appear here as soon as someone submits a form.</span>
-            </div>
-          ) : (
-            <ul className="divide-y divide-slate-100">
-              {recent.map((l) => (
-                <li key={`${l.kind}-${l._id}`}>
-                  <Link href={`/dashboard/${l.kind}?id=${l._id}`} className="flex h-[64px] items-center gap-4 px-5 hover:bg-slate-50">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-[12px] font-bold text-slate-600">
-                      {l.name.split(/\s+/).map((p) => p[0]).slice(0, 2).join('').toUpperCase() || '?'}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[14px] font-semibold text-slate-900">{l.name || 'Unknown'}</span>
-                      <span className="block truncate text-[12.5px] text-slate-500">{typeLabel(l.kind)}{l.headline && ` · ${l.headline}`}</span>
-                    </span>
-                    <span className={`hidden rounded-full px-2.5 py-0.5 text-[11.5px] font-semibold capitalize ring-1 sm:inline ${STATUS_STYLE[l.status] ?? STATUS_STYLE.closed}`}>{l.status?.replace('-', ' ')}</span>
-                    <span className="hidden w-36 text-right text-[12px] text-slate-400 md:block">{formatDateTime(l.createdAt)}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+          </>
+        )}
+      </section>
 
-        <div className="space-y-5">
-          <section className={`p-5 ${cardClass}`}>
-            <h2 className="text-[15px] font-bold text-slate-900">Lead pipeline</h2>
-            <p className="mt-0.5 text-[12.5px] text-slate-500">All forms combined · {totalLeads} total</p>
-            <div className="mt-4 flex h-2.5 overflow-hidden rounded-full bg-slate-100">
-              {totalLeads > 0 && (Object.keys(STATUS_BAR) as LeadStatus[]).map((k) => (totals[k] ? <div key={k} className={STATUS_BAR[k]} style={{ width: `${(totals[k] / totalLeads) * 100}%` }} /> : null))}
-            </div>
-            <ul className="mt-4 space-y-2.5">
-              {(Object.keys(STATUS_BAR) as LeadStatus[]).map((k) => (
-                <li key={k} className="flex items-center justify-between text-[13px]">
-                  <span className="flex items-center gap-2 capitalize text-slate-600">
-                    <span className={`h-2.5 w-2.5 rounded-full ${STATUS_BAR[k]}`} /> {k.replace('-', ' ')}
-                  </span>
-                  <span className="font-semibold text-slate-900">{totals[k] ?? 0}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
-
-          <section className={`p-5 ${cardClass}`}>
-            <h2 className="text-[15px] font-bold text-slate-900">Published content</h2>
-            <ul className="mt-3 space-y-1">
-              {CONTENT.map((c) => (
-                <li key={c.resource}>
-                  <Link href={`/dashboard/content/${c.resource}`} className="flex h-11 items-center gap-3 rounded-xl px-2 hover:bg-slate-50">
-                    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-500"><c.icon className="h-4 w-4" /></span>
-                    <span className="flex-1 text-[13.5px] text-slate-700">{c.label}</span>
-                    <span className="text-[14px] font-bold text-slate-900">{counts[c.resource] ?? '—'}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
-        </div>
-      </div>
-
-      <section className={`p-5 ${cardClass}`}>
-        <h2 className="mb-4 text-[15px] font-bold text-slate-900">Quick actions</h2>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          {[
-            { href: '/dashboard/content/blog/new', label: 'Write a blog post', icon: PenSquare },
-            { href: '/dashboard/content/portfolio/new', label: 'Add a portfolio project', icon: Sparkles },
-            { href: '/dashboard/seo', label: 'Review SEO scores', icon: Gauge },
-            { href: '/dashboard/site/settings', label: 'Site settings', icon: Settings },
-          ].map((a) => (
-            <Link key={a.href} href={a.href} className="flex h-14 items-center gap-3 rounded-xl border border-slate-200 px-4 text-[13.5px] font-semibold text-slate-700 transition-colors hover:border-violet-300 hover:bg-violet-50/50 hover:text-violet-700">
-              <a.icon className="h-4.5 w-4.5" /> {a.label}
+      {metrics.length > 0 && (
+        <section aria-label="Dashboard totals" className={`${cardClass} ${styles.metrics} grid grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] gap-px overflow-hidden`}>
+          {metrics.map(({ resource, label, icon: Icon, tone, total, detail }) => (
+            <Link key={resource} href={`/dashboard/${resource}`} className={`flex min-h-[4.375rem] min-w-0 items-center gap-1.5 bg-white px-2 py-1.5 transition-colors hover:bg-violet-50/65 @min-[56rem]:gap-3 @min-[56rem]:px-3.5 @min-[56rem]:py-2 ${focusRing}`}>
+              <span className="flex min-w-0 flex-1 flex-col items-start gap-1 min-[360px]:flex-row min-[360px]:items-center min-[360px]:gap-1.5 @min-[56rem]:gap-3">
+                <span className={`grid size-5 shrink-0 place-items-center rounded-lg min-[360px]:size-7 @min-[56rem]:size-8 ${ICON_TONES[tone]}`}>
+                  <Icon aria-hidden="true" className="size-3 min-[360px]:size-4" />
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-[11px] leading-tight font-medium break-words text-slate-700 @min-[56rem]:text-[12px]">{label}</span>
+                  <span className="mt-0.5 block text-[10px] leading-tight break-words text-slate-500 @min-[56rem]:text-[11px]">{detail}</span>
+                </span>
+              </span>
+              <span className="shrink-0 text-right text-[17px] leading-none font-normal tracking-tight text-slate-900 tabular-nums min-[360px]:text-xl @min-[56rem]:border-l @min-[56rem]:border-slate-200/80 @min-[56rem]:pl-3 @min-[56rem]:text-2xl @min-[56rem]:leading-none">
+                <span className="sr-only">Total </span>{formatCount(total)}
+              </span>
             </Link>
           ))}
-        </div>
-      </section>
+        </section>
+      )}
+
+      <div className={styles.dashboardGrid}>
+        {hasLeads && (
+          <section id="recent-enquiries" aria-labelledby="recent-enquiries-title" aria-busy={recentLoading} className={`${cardClass} ${styles.recentPanel} overflow-hidden`}>
+            <h2 id="recent-enquiries-title" className={`${sectionHeading} ${styles.recentHeading} border-b border-slate-100 px-4 py-3`}>Recent enquiries</h2>
+            {recent?.result && recent.result.items.length > 0 ? (
+              <>
+                {recentLoading && <span className="sr-only" role="status">Loading enquiries…</span>}
+                <ul className={`${styles.recentList} divide-y divide-slate-100`}>
+                  {recent.result.items.map((lead) => {
+                    const source = LEAD_TYPES.find(({ resource }) => resource === lead.resource);
+                    if (!source) return null;
+                    const status = LEAD_STATUSES.find(({ key }) => key === lead.status);
+                    const Icon = source.icon;
+                    const subject = [source.singular, lead.headline?.trim()].filter(Boolean).join(' · ');
+                    return (
+                      <li key={`${lead.resource}-${lead._id}`}>
+                        <Link href={`/dashboard/${lead.resource}?${new URLSearchParams({ id: lead._id })}`} className={`${styles.recentRow} flex min-h-13 items-center gap-2.5 px-3.5 py-2 transition-colors hover:bg-violet-50/70 sm:px-4 ${focusRing}`}>
+                          <span className={`${styles.recentIcon} grid size-8 shrink-0 place-items-center rounded-lg ${ICON_TONES[source.tone]}`}><Icon aria-hidden="true" className="size-4" /></span>
+                          <span className="min-w-0 flex-1">
+                            <span className={`${styles.recentName} block text-sm leading-snug font-medium break-words text-slate-900`} title={lead.name}>{lead.name?.trim() || 'Unknown sender'}</span>
+                            <span className={`${styles.recentSubject} block text-[12px] leading-snug break-words text-slate-500`} title={subject}>{subject}</span>
+                          </span>
+                          <span className={`${styles.recentMeta} flex shrink-0 flex-col items-end gap-1`}>
+                            {status && <span className={`${styles.statusBadge} rounded-full px-2 py-0.5 text-[11px] font-medium ${status.badge}`}>{status.label}</span>}
+                            {lead.createdAt && (
+                              <time dateTime={lead.createdAt} className="text-right text-[10px] leading-snug whitespace-nowrap text-slate-500 sm:text-[11px]">
+                                <span className="sm:hidden">{new Date(lead.createdAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</span>
+                                <span className="hidden sm:inline">{formatDateTime(lead.createdAt)}</span>
+                              </time>
+                            )}
+                          </span>
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+                <Pagination meta={recent.result.meta} onPage={setPage} noun="enquiries" className={styles.recentPagination} />
+              </>
+            ) : recentLoading ? (
+              <div role="status" className="flex min-h-40 flex-1 items-center justify-center px-4 py-5 text-sm text-slate-500">Loading enquiries…</div>
+            ) : (
+              <div className="grid min-h-40 flex-1 place-content-center justify-items-center gap-1.5 px-4 py-5 text-center">
+                <span className="grid size-12 place-items-center rounded-2xl bg-violet-50 text-violet-700"><Inbox aria-hidden="true" className="size-5" /></span>
+                {recent?.result ? (
+                  <>
+                    <h3 className="text-sm font-medium text-slate-900">No enquiries yet</h3>
+                    <p className="text-[13px] leading-relaxed text-slate-500">Website form submissions will appear here.</p>
+                  </>
+                ) : (
+                  <>
+                    <h3 className="text-sm font-medium text-slate-900">Enquiries unavailable</h3>
+                    <button type="button" onClick={() => { setRecent(null); setRetry((count) => count + 1); }} className={`rounded-lg px-2 py-1 text-sm font-medium text-violet-700 hover:bg-violet-50 ${focusRing}`}>Try again</button>
+                  </>
+                )}
+              </div>
+            )}
+          </section>
+        )}
+
+        {(hasLeads || allowedContent.length > 0 || actions.length > 0) && (
+          <div className={styles.dashboardStack}>
+            {hasLeads && (
+              <section aria-labelledby="lead-pipeline-title" className={`${cardClass} ${styles.sidePanel} p-3`}>
+                <h2 id="lead-pipeline-title" className={sectionHeading}>Lead pipeline</h2>
+                <div className="mt-1.5 flex flex-1 items-center gap-3">
+                  <div
+                    className={styles.leadChart}
+                    style={segments.length ? { background: `conic-gradient(${segments.join(', ')})` } : undefined}
+                  >
+                    <div className={styles.chartLabel}>
+                      <span className="text-center text-lg leading-none font-normal tracking-tight break-all text-slate-900 tabular-nums">{formatCount(statsReady ? totalLeads : null)}</span>
+                      <span className="text-[10px] leading-tight font-medium text-slate-500">Total leads</span>
+                    </div>
+                  </div>
+                  <ul className="min-w-0 flex-1 space-y-0.5">
+                    {statusTotals.map(({ key, label, color, count }) => (
+                      <li key={key} className="flex items-center justify-between gap-2 text-[12px] leading-4">
+                        <span className="flex items-center gap-1.5 font-medium text-slate-600">
+                          <span aria-hidden="true" className="size-2 shrink-0 rounded-full" style={{ backgroundColor: color }} />{label}
+                        </span>
+                        <span className="font-normal text-slate-900 tabular-nums">{formatCount(statsReady ? count : null)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </section>
+            )}
+
+            {allowedContent.length > 0 && (
+              <section aria-labelledby="published-content-title" className={`${cardClass} overflow-hidden`}>
+                <h2 id="published-content-title" className={`${sectionHeading} ${styles.publishedHeading} px-3 pt-2.5 pb-1`}>Published content</h2>
+                <ul className={`${styles.publishedList} divide-y divide-slate-100 px-2 pb-1`}>
+                  {allowedContent.map(({ resource, label, icon: Icon }) => (
+                    <li key={resource}>
+                      <Link href={`/dashboard/content/${resource}`} className={`${styles.publishedRow} flex min-h-11 items-center gap-2.5 rounded-lg px-1 py-0.5 text-[13px] transition-colors hover:bg-violet-50/70 sm:min-h-8 ${focusRing}`}>
+                        <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-slate-100 text-slate-600 sm:size-6"><Icon aria-hidden="true" className="size-4" /></span>
+                        <span className="min-w-0 flex-1 font-medium text-slate-700">{label}</span>
+                        <span className="font-normal text-slate-900 tabular-nums">{formatCount(counts[resource])}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+
+            {actions.length > 0 && (
+              <section aria-labelledby="quick-actions-title" className={`${cardClass} ${styles.sidePanel} p-3`}>
+                <h2 id="quick-actions-title" className={sectionHeading}>Quick actions</h2>
+                <ul className={`${styles.quickActions} mt-1.5 grid gap-1`}>
+                  {actions.map(({ href, label, icon: Icon }) => (
+                    <li key={href}>
+                      <Link href={href} className={`group flex min-h-11 items-center gap-1.5 rounded-lg bg-slate-50 px-2 py-1 text-[12px] leading-tight font-medium text-slate-700 transition-colors hover:bg-violet-50 hover:text-violet-800 sm:min-h-9 ${focusRing}`}>
+                        <Icon aria-hidden="true" className="size-4 shrink-0 text-violet-700" />
+                        <span className="flex-1">{label}</span>
+                        <ArrowUpRight aria-hidden="true" className="hidden size-3.5 shrink-0 text-slate-400 group-hover:text-violet-700 2xl:block" />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

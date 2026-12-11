@@ -11,7 +11,7 @@ export function UsedOn({ resource, compact = false }: { resource: string; compac
   if (!places?.length) return null;
   return (
     <section className={`${compact ? 'p-4' : 'p-5'} ${cardClass}`}>
-      <h3 className="flex items-center gap-2 text-[12px] font-bold uppercase tracking-wider text-slate-500">
+      <h3 className="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-wider text-slate-500">
         <Globe className="h-4 w-4 text-violet-600" /> Shown on the website
       </h3>
       <ul className={`mt-3 ${compact ? 'space-y-1.5' : 'grid gap-x-6 gap-y-1.5 sm:grid-cols-2'}`}>

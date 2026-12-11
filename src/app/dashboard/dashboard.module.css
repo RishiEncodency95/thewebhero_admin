@@ -1,0 +1,216 @@
+.welcome {
+  background:
+    radial-gradient(ellipse at 95% 7%, rgb(174 147 254 / 35%), transparent 53%),
+    radial-gradient(ellipse at 76% 118%, rgb(157 178 255 / 32%), transparent 47%),
+    linear-gradient(115deg, #fff 2%, #f7f1ff 59%, #eee9fb);
+  box-shadow: 0 4px 16px rgb(58 37 109 / 6%);
+}
+
+.metrics {
+  background-color: #e9e5f0;
+}
+
+.dashboard {
+  --dashboard-gap: 0.625rem;
+}
+
+.dashboard,
+.dashboardGrid,
+.dashboardStack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--dashboard-gap);
+}
+
+@media (min-width: 40rem) {
+  .dashboard {
+    --dashboard-gap: 0.75rem;
+  }
+}
+
+@media (min-width: 48rem) {
+  :global(main):has(> .dashboard) {
+    display: flex;
+    min-height: calc(100svh - var(--admin-header-height));
+    flex-direction: column;
+    padding-bottom: 0.5rem;
+  }
+
+  .dashboard {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .dashboardGrid {
+    flex: 1;
+  }
+}
+
+.recentPagination {
+  margin-top: 0;
+  gap: 0.375rem;
+  border: 0;
+  border-top: 1px solid #edf0f5;
+  border-radius: 0;
+  padding: 0.25rem 0.75rem;
+  box-shadow: none;
+}
+
+.recentPagination :global(nav) {
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.1875rem;
+}
+
+.recentPagination span {
+  font-weight: 400;
+}
+
+.recentPagination :global(button) {
+  height: 1.75rem;
+  min-width: 1.75rem;
+  padding-inline: 0.25rem;
+  font-weight: 500;
+}
+
+@container (min-width: 40rem) {
+  .dashboardGrid:has(> :nth-child(2)) {
+    grid-template-columns: minmax(0, 1fr) minmax(15rem, 0.5fr);
+    align-items: stretch;
+  }
+
+  .dashboardStack {
+    align-items: stretch;
+  }
+
+  .recentPanel,
+  .dashboardStack > section,
+  .recentList,
+  .publishedList {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .recentList,
+  .publishedList,
+  .quickActions,
+  .recentList > li,
+  .publishedList > li {
+    flex: 1 0 auto;
+  }
+
+  .recentList > li {
+    max-height: 4.5rem;
+  }
+
+  .recentRow,
+  .publishedRow,
+  .quickActions a {
+    height: 100%;
+  }
+
+  .quickActions:has(> :nth-child(2)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .recentHeading {
+    padding-block: 0.375rem;
+  }
+
+  .recentRow {
+    min-height: 2.25rem;
+    padding-block: 0.1875rem;
+  }
+
+  .recentIcon {
+    width: 1.625rem;
+    height: 1.625rem;
+  }
+
+  .recentName,
+  .recentSubject {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .recentName {
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
+  }
+
+  .recentSubject {
+    font-size: 0.6875rem;
+    line-height: 0.8125rem;
+  }
+
+  .recentMeta {
+    gap: 0.125rem;
+  }
+
+  .statusBadge {
+    padding-block: 0;
+    line-height: 0.875rem;
+  }
+}
+
+.leadChart {
+  display: grid;
+  flex: none;
+  width: clamp(5.25rem, 11svh, 7rem);
+  aspect-ratio: 1;
+  place-items: center;
+  border-radius: 50%;
+  background: #eeeaf6;
+}
+
+.chartLabel {
+  display: grid;
+  width: 78%;
+  aspect-ratio: 1;
+  align-content: center;
+  justify-items: center;
+  gap: 0.2rem;
+  border-radius: 50%;
+  padding-inline: 0.25rem;
+  background: #fff;
+}
+
+@media (min-width: 64rem) and (max-height: 44rem) {
+  :global(main):has(> .dashboard) {
+    padding-bottom: 0.25rem;
+  }
+
+  .dashboard {
+    --dashboard-gap: 0.5rem;
+  }
+
+  .welcome {
+    min-height: 3.25rem;
+  }
+
+  .metrics > a {
+    min-height: 3.625rem;
+    padding-block: 0.25rem;
+  }
+
+  .recentRow {
+    min-height: 2rem;
+    padding-block: 0;
+  }
+
+  .sidePanel {
+    padding-block: 0.5rem;
+  }
+
+  .publishedHeading {
+    padding-block: 0.375rem 0.125rem;
+  }
+
+  .publishedRow {
+    min-height: 1.75rem;
+  }
+}

@@ -78,7 +78,7 @@ function ListTable({ def, items, onDelete, canDelete, canEdit }: { def: ContentT
                                 // eslint-disable-next-line @next/next/no-img-element
                                 <img src={String(d[def.imageField])} alt="" className="h-full w-full object-cover" />
                               ) : (
-                                <span className="flex h-full w-full items-center justify-center bg-gradient-to-br from-violet-50 to-fuchsia-50 text-[13px] font-bold text-violet-600">
+                                <span className="flex h-full w-full items-center justify-center bg-gradient-to-br from-violet-50 to-fuchsia-50 text-[13px] font-semibold text-violet-600">
                                   {String(d[col] ?? '?').trim().charAt(0).toUpperCase()}
                                 </span>
                               )}
@@ -96,7 +96,7 @@ function ListTable({ def, items, onDelete, canDelete, canEdit }: { def: ContentT
                   ))}
                   {hasSeo && (
                     <td className="px-4">
-                      <span className={`inline-flex h-7 min-w-9 items-center justify-center rounded-lg px-2 text-[12px] font-bold ring-1 ${SCORE_STYLE[scoreTone(score)]}`}>{score}</span>
+                      <span className={`inline-flex h-7 min-w-9 items-center justify-center rounded-lg px-2 text-[12px] font-semibold ring-1 ${SCORE_STYLE[scoreTone(score)]}`}>{score}</span>
                     </td>
                   )}
                   <td className="px-4 pr-5" onClick={(e) => e.stopPropagation()}>
