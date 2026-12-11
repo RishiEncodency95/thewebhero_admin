@@ -154,6 +154,10 @@ export function publicPath(resource: string, doc: Doc): string | null {
   return prefixes[resource] ? `${prefixes[resource]}${slug}` : null;
 }
 
+export function isExcludedPortfolioPath(path: string | null): boolean {
+  return /^\/?portfolio\/+(?:citycalls|helpnow)(?:-|\/|$)/i.test(path?.trim() ?? '');
+}
+
 /** "My Blog Post!" -> "my-blog-post" (same rules as the API). */
 export const slugify = (s: string) =>
   s.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 150);
@@ -252,6 +256,7 @@ export interface SeoValue {
 export interface SeoCheck {
   level: 'good' | 'warn' | 'bad';
   message: string;
+  advisory?: boolean;
 }
 
 /** Checks in the spirit of Yoast/RankMath. Content title/summary are the fallbacks the site uses. */
@@ -264,12 +269,13 @@ export function analyseSeo(input: { seo?: SeoValue; title?: string; summary?: st
 
   if (seo.noindex) checks.push({ level: 'bad', message: 'Hidden from search engines (noindex is on).' });
 
-  if (!seo.title) checks.push({ level: 'warn', message: 'No custom meta title — the page title is used.' });
+  if (!seo.title?.trim()) checks.push({ level: 'warn', message: 'Add a custom meta title.' });
   if (title.length < 30) checks.push({ level: 'bad', message: `Title is too short (${title.length} chars). Aim for 50–60.` });
   else if (title.length > 60) checks.push({ level: 'warn', message: `Title is ${title.length} chars — Google may cut it after ~60.` });
   else checks.push({ level: 'good', message: `Title length is good (${title.length} chars).` });
 
-  if (!description) checks.push({ level: 'bad', message: 'No meta description.' });
+  if (!seo.description?.trim()) checks.push({ level: 'warn', message: 'Add a custom meta description.' });
+  if (!description) checks.push({ level: 'bad', message: 'No description is available for this page.' });
   else if (description.length < 110) checks.push({ level: 'warn', message: `Description is short (${description.length} chars). Aim for 140–160.` });
   else if (description.length > 160) checks.push({ level: 'warn', message: `Description is ${description.length} chars — Google may cut it after ~160.` });
   else checks.push({ level: 'good', message: `Description length is good (${description.length} chars).` });
@@ -279,21 +285,23 @@ export function analyseSeo(input: { seo?: SeoValue; title?: string; summary?: st
   } else {
     // Ignore case, spaces and punctuation so "Next.js 15" matches "nextjs 15" (same rule as the backend).
     const key = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, '');
-    const has = (text: string) => key(text).includes(key(kw));
+    const keyword = key(kw);
+    const has = (text: string) => Boolean(keyword) && key(text).includes(keyword);
     checks.push(has(title) ? { level: 'good', message: 'Focus keyword appears in the title.' } : { level: 'bad', message: 'Focus keyword is missing from the title.' });
     checks.push(has(description) ? { level: 'good', message: 'Focus keyword appears in the description.' } : { level: 'warn', message: 'Focus keyword is missing from the description.' });
     if (input.slug !== undefined) {
       checks.push(has(input.slug ?? '') ? { level: 'good', message: 'Focus keyword appears in the URL.' } : { level: 'warn', message: 'Focus keyword is not in the URL slug.' });
     }
     if (input.body) {
-      checks.push(has(input.body) ? { level: 'good', message: 'Focus keyword appears in the content.' } : { level: 'warn', message: 'Focus keyword does not appear in the content.' });
+      checks.push(has(input.body) ? { level: 'good', advisory: true, message: 'Focus keyword appears in the content.' } : { level: 'warn', advisory: true, message: 'Use the focus keyword in the content where it reads naturally.' });
     }
   }
 
-  checks.push(seo.ogImage ? { level: 'good', message: 'Custom social share image set.' } : { level: 'good', message: 'Branded share image is generated from the title.' });
+  checks.push(seo.ogImage ? { level: 'good', advisory: true, message: 'Custom social share image set.' } : { level: 'good', advisory: true, message: 'Branded share image is generated from the title.' });
 
   const weight = { good: 1, warn: 0.5, bad: 0 };
-  const score = checks.length ? Math.round((checks.reduce((n, c) => n + weight[c.level], 0) / checks.length) * 100) : 0;
+  const scored = checks.filter((check) => !check.advisory);
+  const score = scored.length ? Math.floor((scored.reduce((n, c) => n + weight[c.level], 0) / scored.length) * 100) : 0;
   return { checks, score: seo.noindex ? Math.min(score, 40) : score };
 }
 

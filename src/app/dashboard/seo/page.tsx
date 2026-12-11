@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/admin/PageHeader';
 import { cardClass, EmptyState, ErrorBlock, errorMessage, rowClass, SearchBox, Segmented, StatTile, tdClass, thClass, paginate, Pagination } from '@/components/admin/kit';
 import { api, Paginated } from '@/lib/api';
-import { analyseSeo, ContentTypeDef, Doc, publicPath, scoreTone, SeoCheck, SeoValue } from '@/lib/cms';
+import { analyseSeo, ContentTypeDef, Doc, isExcludedPortfolioPath, publicPath, scoreTone, SeoCheck, SeoValue } from '@/lib/cms';
 import { loadContentType } from '@/components/cms/useContentType';
 import { useAuth } from '@/lib/auth';
 import { PRIMARY_BUTTON_CLASS } from '@/components/admin/buttons';
@@ -40,7 +40,9 @@ async function fetchAll(resource: string): Promise<Doc[]> {
   }
 }
 
-function audit(def: ContentTypeDef, d: Doc): AuditRow {
+function audit(def: ContentTypeDef, d: Doc): AuditRow | null {
+  const path = publicPath(def.resource, d);
+  if (isExcludedPortfolioPath(path)) return null;
   const seo = (d.seo ?? {}) as SeoValue;
   const title = String(d[def.titleField] ?? '');
   const { checks, score } = analyseSeo({
@@ -54,7 +56,7 @@ function audit(def: ContentTypeDef, d: Doc): AuditRow {
     sectionLabel: def.labelPlural,
     id: String(d.id ?? d._id),
     title: title || 'Untitled',
-    path: publicPath(def.resource, d),
+    path,
     status: String(d.status ?? 'published'),
     score,
     issues: checks.filter((c) => c.level !== 'good'),
@@ -82,7 +84,7 @@ export default function SeoCenterPage() {
     (async () => {
       try {
         const types = await api<ContentTypeDef[]>('/content-types');
-        const withSeo = types.filter((t) => t.kind === 'collection' && t.fields.some((f) => f.type === 'seo'));
+        const withSeo = types.filter((t) => t.kind === 'collection' && (t.hasPublicPage || t.resource === 'seo-pages') && t.fields.some((f) => f.type === 'seo'));
         // Keep the definitions cached for the editor screens we link to.
         withSeo.forEach((t) => {
           loadContentType(t.resource);
@@ -91,7 +93,7 @@ export default function SeoCenterPage() {
         const results = await Promise.all(withSeo.map(async (def) => (await fetchAll(def.resource)).map((d) => audit(def, d))));
         if (!alive) return;
         setSections(withSeo.map((t) => ({ resource: t.resource, label: t.labelPlural })));
-        setRows(results.flat().sort((a, b) => a.score - b.score));
+        setRows(results.flat().filter((row): row is AuditRow => row !== null).sort((a, b) => a.score - b.score));
       } catch (err) {
         if (alive) setError(errorMessage(err, 'Could not run the SEO audit'));
       }
@@ -104,11 +106,13 @@ export default function SeoCenterPage() {
   const published = useMemo(() => rows?.filter((r) => r.status === 'published') ?? [], [rows]);
   const stats = useMemo(() => {
     if (!published.length) return null;
+    const indexable = published.filter((row) => !row.noindex);
     return {
-      average: Math.round(published.reduce((n, r) => n + r.score, 0) / published.length),
-      needsWork: published.filter((r) => r.score < 50).length,
-      missingDescription: published.filter((r) => !r.hasMetaDescription).length,
-      noindex: published.filter((r) => r.noindex).length,
+      average: indexable.length ? Math.floor(indexable.reduce((n, r) => n + r.score, 0) / indexable.length) : null,
+      ready: indexable.filter((r) => r.score === 100).length,
+      indexable: indexable.length,
+      missingDescription: indexable.filter((r) => !r.hasMetaDescription).length,
+      noindex: published.length - indexable.length,
     };
   }, [published]);
 
@@ -125,22 +129,28 @@ export default function SeoCenterPage() {
 
   // Generates and saves AI SEO for every visible page below 100, a few at a time.
   const optimize = async () => {
-    const targets = visible.filter((r) => r.score < 100 && can(r.resource, 'update'));
-    if (!targets.length) return toast.info('Every page in this view already scores 100.');
+    const targets = visible.filter((r) => r.score < 100 && !r.noindex && can(r.resource, 'update'));
+    if (!targets.length) return toast.info('There are no editable, indexable pages below 100 in this view.');
     if (!window.confirm(`Write SEO with AI for ${targets.length} page${targets.length > 1 ? 's' : ''}? Existing meta titles and descriptions on these pages are replaced.`)) return;
     stopRef.current = false;
     let done = 0;
     let failed = 0;
+    let changed = 0;
     setProgress({ done, total: targets.length, failed });
     const queue = [...targets];
     const worker = async (): Promise<void> => {
       const row = queue.shift();
       if (!row || stopRef.current) return;
       try {
-        await api(`/seo/optimize/${row.resource}/${row.id}`, { method: 'POST' });
+        const result = await api<{ changed: boolean }>(`/seo/optimize/${row.resource}/${row.id}`, { method: 'POST' });
+        if (result.changed) changed++;
         const def = defs.current.get(row.resource);
         const fresh = await api<Doc>(`/${row.resource}/${row.id}`, { query: { populate: 'false' } });
-        if (def) setRows((rs) => rs?.map((r) => (r.resource === row.resource && r.id === row.id ? audit(def, fresh) : r)) ?? rs);
+        if (def) {
+          const updated = audit(def, fresh);
+          setRows((rs) => rs?.map((r) => (r.resource === row.resource && r.id === row.id ? updated : r))
+            .filter((r): r is AuditRow => r !== null) ?? rs);
+        }
       } catch {
         failed++;
       }
@@ -149,7 +159,8 @@ export default function SeoCenterPage() {
       return worker();
     };
     await Promise.all([worker(), worker(), worker()]);
-    toast.success(`SEO written for ${done - failed} page${done - failed === 1 ? '' : 's'}${failed ? ` · ${failed} failed` : ''}`);
+    if (failed) toast.warning(`SEO updated on ${changed} · ${failed} need review`);
+    else toast.success(`SEO updated on ${changed} page${changed === 1 ? '' : 's'}`);
     setProgress(null);
   };
 
@@ -196,8 +207,8 @@ export default function SeoCenterPage() {
       )}
 
       <div className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatTile label="Average SEO score" value={stats ? `${stats.average}/100` : '—'} icon={Gauge} tone={stats ? (stats.average >= 80 ? 'emerald' : stats.average >= 50 ? 'amber' : 'rose') : 'violet'} hint="Published pages only" />
-        <StatTile label="Need work (score < 50)" value={stats?.needsWork ?? '—'} icon={Wrench} tone="rose" />
+        <StatTile label="Average SEO score" value={stats?.average == null ? '—' : `${stats.average}/100`} icon={Gauge} tone={stats?.average == null ? 'violet' : stats.average >= 80 ? 'emerald' : stats.average >= 50 ? 'amber' : 'rose'} hint="Published, indexable pages" />
+        <StatTile label="Pages at 100" value={stats ? `${stats.ready}/${stats.indexable}` : '—'} icon={Wrench} tone="emerald" />
         <StatTile label="No meta description" value={stats?.missingDescription ?? '—'} icon={AlertTriangle} tone="amber" hint="Falls back to the summary text" />
         <StatTile label="Hidden (noindex)" value={stats?.noindex ?? '—'} icon={EyeOff} tone="blue" />
       </div>

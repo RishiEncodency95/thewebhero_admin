@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { api, ApiRequestError } from '@/lib/api';
-import { analyseSeo, Doc, publicPath, scoreTone, SeoValue, SITE_URL } from '@/lib/cms';
+import { analyseSeo, Doc, isExcludedPortfolioPath, publicPath, scoreTone, SeoValue, SITE_URL, slugify } from '@/lib/cms';
 import { FieldShell, ImageInput, type FieldProps } from './FieldInput';
 
 /** Text the website falls back to when the SEO fields are empty. */
@@ -56,8 +56,12 @@ export function SeoPanel({ field, value, onChange, doc, resource, error, errors,
   }
 
   const fb = fallbacks(doc);
-  const path = publicPath(resource, doc) ?? '/';
-  const url = `${SITE_URL}${path === '/' ? '' : path}`;
+  const path = publicPath(resource, doc);
+  const projectPath = path ?? (resource === 'portfolio' ? `/portfolio/${slugify(fb.title)}` : null);
+  if (isExcludedPortfolioPath(projectPath)) {
+    return <p className="text-sm text-slate-600">This project is excluded from SEO.</p>;
+  }
+  const url = `${SITE_URL}${path && path !== '/' ? path : ''}`;
   const shownTitle = seo.title || (fb.title ? `${fb.title} | TheWebHero` : 'Page title');
   const shownDescription = seo.description || fb.summary || 'Add a meta description that makes people want to click.';
   const { checks, score } = analyseSeo({ seo, title: fb.title, summary: fb.summary, slug: doc.slug as string | undefined, body: fb.body });
@@ -67,18 +71,19 @@ export function SeoPanel({ field, value, onChange, doc, resource, error, errors,
     if (!fb.title) return toast.error('Add a title first, then generate SEO.');
     setGenerating(true);
     try {
-      const s = await api<{ focusKeyword: string; seoTitle: string; seoDescription: string; keywords: string[]; ogImageAlt: string }>('/seo/suggest', {
+      const s = await api<{ focusKeyword: string; seoTitle: string; seoDescription: string; keywords: string[]; ogImageAlt: string; problems: string[] }>('/seo/suggest', {
         method: 'POST',
         body: {
           title: fb.title,
           content: `${fb.summary}\n\n${fb.body}`.slice(0, 15000),
           slug: typeof doc.slug === 'string' && doc.slug ? doc.slug : undefined,
-          path,
+          path: path ?? '/',
           pageType: resource,
         },
       });
       set({ title: s.seoTitle, description: s.seoDescription, focusKeyword: s.focusKeyword || seo.focusKeyword, keywords: s.keywords, ogImageAlt: seo.ogImageAlt || s.ogImageAlt });
-      toast.success('AI suggestion applied — review it before saving.');
+      if (s.problems.length) toast.warning('AI suggestion needs review', { description: s.problems[0] });
+      else toast.success('AI suggestion ready for review.');
     } catch (err) {
       toast.error(err instanceof ApiRequestError ? err.message : 'Could not generate SEO. Is an AI key configured on the server?');
     } finally {
